@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сергей — Автоматизация бизнеса</title>
+<style>
+  :root{
+    --bg:#0f1115; --bg2:#151822; --card:#1a1f2b; --border:#2a3140;
+    --text:#eee; --muted:#9aa3b2; --accent:#7ee787;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);line-height:1.5;}
+  a{color:inherit;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;}
+
+  /* ---------- header ---------- */
+  header.nav{position:sticky;top:0;z-index:10;background:rgba(15,17,21,.9);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);}
+  .nav-inner{max-width:1080px;margin:0 auto;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+  .brand{font-weight:700;font-size:18px;}
+  .brand span{color:var(--accent);}
+  nav.links{display:flex;gap:24px;flex-wrap:wrap;}
+  nav.links a{color:var(--muted);text-decoration:none;font-size:15px;}
+  nav.links a:hover{color:var(--text);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:100px 24px 80px;text-align:center;background:linear-gradient(135deg,#1a1f2b,#0f1115);}
+  .hero h1{font-size:clamp(28px,6vw,44px);margin-bottom:18px;line-height:1.25;}
+  .hero h1 span{color:var(--accent);}
+  .hero p{color:var(--muted);max-width:620px;margin:0 auto 32px;font-size:18px;}
+  .cta-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+  .btn{display:inline-block;padding:14px 28px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;}
+  .btn.primary{background:var(--accent);color:#0f1115;}
+  .btn.ghost{border:1px solid var(--border);color:var(--text);}
+
+  /* ---------- sections ---------- */
+  section{padding:80px 0;}
+  section h2{font-size:30px;margin-bottom:12px;text-align:center;}
+  section .lead{color:var(--muted);text-align:center;max-width:600px;margin:0 auto 48px;}
+
+  /* ---------- services ---------- */
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;}
+  .service{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;}
+  .service .emoji{font-size:36px;margin-bottom:12px;}
+  .service h3{font-size:19px;margin-bottom:10px;}
+  .service p{color:var(--muted);font-size:14.5px;}
+  .service .price{margin-top:16px;font-size:13.5px;color:var(--accent);}
+
+  /* ---------- cases ---------- */
+  .case{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;}
+  .case-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  .case h3{font-size:19px;}
+  .case .tag{font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 10px;white-space:nowrap;}
+  .case p{color:var(--muted);font-size:14.5px;margin-top:10px;}
+  .case .stats{display:flex;gap:20px;flex-wrap:wrap;margin-top:16px;}
+  .case .stat{font-size:13.5px;}
+  .case .stat b{display:block;color:var(--accent);font-size:16px;}
+  .case .stack{margin-top:14px;font-size:12.5px;color:var(--muted);}
+  .case .stack code{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:2px 7px;margin-right:6px;}
+  .note{background:var(--bg2);border:1px dashed var(--border);border-radius:10px;padding:14px 18px;font-size:13.5px;color:var(--muted);margin:0 auto 48px;max-width:640px;text-align:center;}
+
+  /* ---------- about ---------- */
+  .about{max-width:640px;margin:0 auto;text-align:center;color:var(--muted);font-size:16px;}
+  .about strong{color:var(--text);}
+
+  /* ---------- contact ---------- */
+  .contact-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:40px;max-width:520px;margin:0 auto;text-align:center;}
+  .contact-box .btn{margin:8px;}
+
+  footer{text-align:center;padding:36px 24px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--border);}
+
+  /* ---------- demo ---------- */
+  .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+  @media (max-width:820px){.demo-grid{grid-template-columns:1fr;}}
+  .demo-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;}
+  .demo-box h3{font-size:17px;margin-bottom:6px;}
+  .demo-box .hint{color:var(--muted);font-size:13px;margin-bottom:16px;}
+
+  /* chat widget */
+  .chat-log{height:260px;overflow-y:auto;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:85%;padding:9px 13px;border-radius:10px;font-size:14px;line-height:1.4;}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#0f1115;}
+  .msg.bot{align-self:flex-start;background:#22283a;color:var(--text);}
+  .msg.bot.pending{color:var(--muted);font-style:italic;}
+  .chat-row{display:flex;gap:8px;}
+  .chat-row input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;}
+  .chat-row button{background:var(--accent);border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer;}
+  .chat-row button:disabled{opacity:.5;cursor:default;}
+
+  /* order widget */
+  .order-form{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .order-form input,.order-form select{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;}
+  .order-form button{background:var(--accent);border:none;border-radius:8px;padding:12px;font-weight:700;cursor:pointer;}
+  .order-form button:disabled{opacity:.5;cursor:default;}
+  .steps{display:flex;flex-direction:column;gap:8px;}
+  .step{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);opacity:0;transform:translateY(4px);transition:opacity .25s ease, transform .25s ease;}
+  .step.show{opacity:1;transform:translateY(0);}
+  .step .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;}
+  .step.done .dot{background:var(--accent);border-color:var(--accent);color:#0f1115;}
+  .step.done{color:var(--text);}
+  .order-result{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-size:13.5px;color:var(--muted);}
+  .order-result b{color:var(--accent);}
+  .dash-frame{border-radius:12px;overflow:hidden;border:1px solid var(--border);margin-top:16px;}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">Сергей <span>| Автоматизация бизнеса</span></div>
+    <nav class="links">
+      <a href="#services">Услуги</a>
+      <a href="#demo">Демо</a>
+      <a href="#cases">Кейсы</a>
+      <a href="#about">Обо мне</a>
+      <a href="#contact">Контакты</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Автоматизирую бизнес так,<br>чтобы <span>ничего не терялось</span></h1>
+    <p>Telegram-боты, CRM-связки и AI-ассистенты — не в теории, а вживую.
+       Каждый кейс ниже можно потрогать: отправить заявку и увидеть,
+       что происходит за кулисами.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#cases">Смотреть кейсы</a>
+      <a class="btn ghost" href="#contact">Написать</a>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <h2>Что делаю</h2>
+    <p class="lead">Три направления, в которых есть готовые рабочие примеры — не макеты, а живые связки.</p>
+    <div class="grid3">
+      <div class="service">
+        <div class="emoji">🤖</div>
+        <h3>Telegram-боты</h3>
+        <p>Приём заявок и запись клиентов прямо в мессенджере, без сайта и форм. Подтверждение клиенту и уведомление вам — мгновенно.</p>
+        <div class="price">Стоимость — индивидуально, по брифу</div>
+      </div>
+      <div class="service">
+        <div class="emoji">🔗</div>
+        <h3>CRM-автоматизация</h3>
+        <p>Форма на сайте → сделка в CRM → задача менеджеру, без ручного переноса данных. Работает с Bitrix24 и любой системой с открытым API.</p>
+        <div class="price">Стоимость — индивидуально, по брифу</div>
+      </div>
+      <div class="service">
+        <div class="emoji">🧠</div>
+        <h3>AI-ассистенты</h3>
+        <p>Бот отвечает клиентам по вашей базе знаний и честно передаёт вопрос человеку, если ответа не знает — не выдумывает цены и условия.</p>
+        <div class="price">Стоимость — индивидуально, по брифу</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>Живое демо</h2>
+    <p class="lead">Не скриншоты — можно потрогать прямо сейчас. Это тот же n8n,
+    что и в кейсах ниже, просто подключённый к этой странице.</p>
+
+    <div class="demo-grid">
+      <div class="demo-box">
+        <h3>🧠 AI-ассистент по базе знаний</h3>
+        <p class="hint">Спросите про доставку, оплату, возврат или размеры —
+        а потом что-нибудь совсем не по теме, чтобы увидеть честную эскалацию.</p>
+        <div class="chat-log" id="chatLog">
+          <div class="msg bot">Привет! Спросите что-нибудь про магазин мерча — например «сколько стоит доставка?».</div>
+        </div>
+        <div class="chat-row">
+          <input id="chatInput" type="text" placeholder="Ваш вопрос…" maxlength="200">
+          <button id="chatBtn" onclick="sendChat()">Спросить</button>
+        </div>
+      </div>
+
+      <div class="demo-box">
+        <h3>🛒 Заказ под ключ — с видимым статусом</h3>
+        <p class="hint">Отправьте тестовый заказ и посмотрите, что происходит
+        за кулисами: расчёт, запись в CRM, уведомление — с реальным замером времени.</p>
+        <div class="order-form">
+          <input id="ordName" type="text" placeholder="Ваше имя" maxlength="60">
+          <select id="ordProduct">
+            <option value="Футболка — 1500 руб">Футболка — 1500 руб</option>
+            <option value="Худи — 2500 руб">Худи — 2500 руб</option>
+            <option value="Кепка — 900 руб">Кепка — 900 руб</option>
+          </select>
+          <input id="ordQty" type="number" min="1" max="10" value="1">
+          <button id="ordBtn" onclick="sendOrder()">Оформить тестовый заказ</button>
+        </div>
+        <div class="steps" id="ordSteps">
+          <div class="step" data-step="0"><span class="dot">1</span> Заявка принята</div>
+          <div class="step" data-step="1"><span class="dot">2</span> Сумма рассчитана</div>
+          <div class="step" data-step="2"><span class="dot">3</span> Записано в CRM</div>
+          <div class="step" data-step="3"><span class="dot">✓</span> Готово</div>
+        </div>
+        <div class="order-result" id="ordResult" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="demo-box" style="margin-top:24px;">
+      <h3>📊 Живой дашборд</h3>
+      <p class="hint">Заказы из формы слева попадают сюда же — обновляется без перезагрузки страницы.</p>
+      <div class="dash-frame">
+        <iframe width="100%" height="480" src="https://datastudio.google.com/embed/reporting/0853b940-32f5-4130-94c4-cb2b90eb1576/page/PD26F" frameborder="0" style="border:0;display:block;" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cases" style="background:var(--bg2);">
+  <div class="wrap">
+    <h2>Кейсы</h2>
+    <p class="lead">Реальные цифры из тестов, а не из презентации.</p>
+    <div class="note">Это авторские демо-проекты, не заказы реальных клиентов —
+    собраны, чтобы показать рабочую механику и подход к делу.</div>
+
+    <div class="case">
+      <div class="case-top"><h3>🛒 GG STORE — заказ под ключ</h3><span class="tag">e-commerce</span></div>
+      <p>Заказ с сайта → расчёт суммы → запись в CRM → уведомления → живой дашборд с аналитикой.</p>
+      <div class="stats">
+        <div class="stat"><b>4,7 сек</b>от заказа до уведомлений</div>
+        <div class="stat"><b>5000 ₽</b>сумма посчитана автоматически (2 × 2500)</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Google Sheets</code><code>Telegram</code><code>Looker Studio</code></div>
+    </div>
+
+    <div class="case">
+      <div class="case-top"><h3>🧠 AI-ассистент на Gemini (RAG)</h3><span class="tag">искусственный интеллект</span></div>
+      <p>Отвечает клиентам строго по базе знаний. Если ответа нет — честно передаёт вопрос человеку, а не выдумывает.</p>
+      <div class="stats">
+        <div class="stat"><b>5,2 сек</b>время ответа (было 77,5 сек)</div>
+        <div class="stat"><b>100%</b>эскалация доходит владельцу</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Gemini API</code><code>Google Sheets</code><code>Telegram</code></div>
+    </div>
+
+    <div class="case">
+      <div class="case-top"><h3>🔗 Bitrix24 — форма → сделка → задача</h3><span class="tag">CRM</span></div>
+      <p>Заявка с сайта сразу становится лидом в CRM и задачей ответственному менеджеру.</p>
+      <div class="stats">
+        <div class="stat"><b>2,9 сек</b>от формы до лида и задачи</div>
+        <div class="stat"><b>0</b>ручного переноса данных</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Bitrix24 REST API</code></div>
+    </div>
+
+    <div class="case">
+      <div class="case-top"><h3>💬 Telegram-бот записи клиентов</h3><span class="tag">мессенджер</span></div>
+      <p>Клиент пишет заявку одним сообщением боту — без сайта и формы. Подтверждение клиенту и заявка владельцу — сразу.</p>
+      <div class="stats">
+        <div class="stat"><b>21 запуск</b>без единой ошибки</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Telegram Bot API</code></div>
+    </div>
+
+    <div class="case">
+      <div class="case-top"><h3>📋 Форма записи → Sheets + Telegram</h3><span class="tag">заявки</span></div>
+      <p>Базовая связка для бизнеса без CRM: форма, таблица для истории и мгновенное уведомление.</p>
+      <div class="stats">
+        <div class="stat"><b>9 запусков</b>без единой ошибки</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Google Sheets</code><code>Telegram</code></div>
+    </div>
+
+    <div class="case">
+      <div class="case-top"><h3>📊 Автоотчёты + авторассылка трек-номеров</h3><span class="tag">пост-продажа</span></div>
+      <p>Еженедельная сводка владельцу без открытия таблиц + клиент сам узнаёт трек-номер, как только продавец его впишет.</p>
+      <div class="stats">
+        <div class="stat"><b>раз в неделю</b>отчёт по дням</div>
+        <div class="stat"><b>раз в минуту</b>проверка новых треков</div>
+      </div>
+      <div class="stack"><code>n8n</code><code>Google Sheets</code><code>Telegram</code><code>JavaScript</code></div>
+    </div>
+
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap about">
+    <h2>Обо мне</h2>
+    <p>Я строю рабочие автоматизации, а не только рисую схемы. Каждый кейс
+    на этой странице — <strong>настоящий работающий воркфлоу</strong>,
+    который можно потрогать прямо сейчас, а не скриншот из презентации.</p>
+    <br>
+    <p>Если у вас теряются заявки, продавец вручную считает суммы или
+    отвечает клиентам ночью и по выходным — с этим можно автоматически
+    разобраться.</p>
+  </div>
+</section>
+
+<section id="contact" style="background:var(--bg2);">
+  <div class="wrap">
+    <h2>Контакты</h2>
+    <p class="lead">Опишите задачу — отвечу и предложу решение.</p>
+    <div class="contact-box">
+      <a class="btn primary" href="https://t.me/cU_Ueta" target="_blank">Написать в Telegram</a>
+      <a class="btn ghost" href="mailto:sergeiviet7@gmail.com">Написать на почту</a>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 Сергей — Автоматизация бизнеса</footer>
+
+<script>
+// Адрес n8n. Для локальной проверки — localhost; при переезде на постоянный
+// сервер (Фаза 5 стратегии) заменить на публичный адрес n8n.
+const N8N_BASE = 'http://localhost:5678';
+
+async function postForm(path, fields) {
+  const body = new URLSearchParams(fields); // form-urlencoded — без preflight-запроса
+  const res = await fetch(N8N_BASE + '/webhook/' + path, { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('Ошибка сервера: ' + res.status));
+  return data;
+}
+
+// ---------- чат ----------
+const chatLog = document.getElementById('chatLog');
+const chatInput = document.getElementById('chatInput');
+const chatBtn = document.getElementById('chatBtn');
+
+function addMsg(text, cls) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + cls;
+  el.textContent = text;
+  chatLog.appendChild(el);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return el;
+}
+
+async function sendChat() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  addMsg(text, 'user');
+  chatInput.value = '';
+  chatBtn.disabled = true;
+  chatInput.disabled = true;
+  const pending = addMsg('печатает…', 'bot pending');
+  try {
+    const data = await postForm('demo-chat', { message: text });
+    pending.remove();
+    addMsg(data.answer || 'Не удалось получить ответ.', 'bot');
+  } catch (e) {
+    pending.remove();
+    addMsg('⚠️ ' + e.message, 'bot');
+  } finally {
+    chatBtn.disabled = false;
+    chatInput.disabled = false;
+    chatInput.focus();
+  }
+}
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+// ---------- заказ ----------
+const ordBtn = document.getElementById('ordBtn');
+const ordSteps = document.querySelectorAll('#ordSteps .step');
+const ordResult = document.getElementById('ordResult');
+
+function resetSteps() {
+  ordSteps.forEach(s => s.classList.remove('show', 'done'));
+}
+
+function revealSteps(totalMs) {
+  // честная анимация: реальные данные приходят одним ответом, здесь только
+  // равномерно проявляем чек-лист того, что уже фактически произошло на сервере
+  const stagger = Math.max(120, Math.min(260, totalMs / 6));
+  ordSteps.forEach((s, i) => {
+    setTimeout(() => s.classList.add('show', 'done'), i * stagger);
+  });
+}
+
+async function sendOrder() {
+  const name = document.getElementById('ordName').value.trim() || 'Гость сайта';
+  const product = document.getElementById('ordProduct').value;
+  const qty = document.getElementById('ordQty').value || 1;
+
+  ordBtn.disabled = true;
+  resetSteps();
+  ordResult.style.display = 'none';
+
+  try {
+    const data = await postForm('demo-order', { name, product, qty });
+    revealSteps(data.elapsedMs || 800);
+    setTimeout(() => {
+      ordResult.style.display = 'block';
+      ordResult.innerHTML = `Заказ <b>№${data.num}</b>: ${data.product} × ${data.qty} = `
+        + `<b>${data.total} ₽</b><br>Обработано за <b>${(data.elapsedMs / 1000).toFixed(1)} сек</b>`;
+    }, ordSteps.length * 200 + 150);
+  } catch (e) {
+    ordResult.style.display = 'block';
+    ordResult.textContent = '⚠️ ' + e.message;
+  } finally {
+    ordBtn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

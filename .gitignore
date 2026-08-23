@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Секреты — НИКОГДА не коммитим
+.env
+.env.*
+secrets/
+*.rtf
+*token*
+*secret*
+*credential*
+*.pem
+*.key
+
+# Экспорты n8n могут содержать ключи внутри — кладём только очищенные
+n8n-exports-raw/
+
+# Служебное
+node_modules/
+.vscode/
+.idea/
+
+# Сырые бэкапы n8n — содержат ключи в URL нод
+backups/
