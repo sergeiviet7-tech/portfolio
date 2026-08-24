@@ -32,7 +32,7 @@
   .cta-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
   .btn{display:inline-block;padding:14px 28px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;}
   .btn.primary{background:var(--accent);color:#0f1115;}
-  .btn.ghost{border:1px solid var(--border);color:var(--text);}
+  .btn.ghost{border:1px solid var(--border);color:var(--text);background:transparent;font:inherit;cursor:pointer;}
 
   /* ---------- sections ---------- */
   section{padding:80px 0;}
@@ -182,8 +182,14 @@
     <div class="demo-grid">
       <div class="demo-box">
         <h3>🧠 AI-ассистент по базе знаний</h3>
-        <p class="hint">Спросите про доставку, оплату, возврат или размеры —
-        а потом что-нибудь совсем не по теме, чтобы увидеть честную эскалацию.</p>
+        <p class="hint">База знает 5 тем: оплата, доставка, возврат, размеры, трек-номер.
+        Нажмите на пример — или спросите что-то совсем не по теме, чтобы увидеть честную эскалацию.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Сколько стоит доставка?')">✅ Сколько доставка?</button>
+          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Можно вернуть товар?')">✅ Можно вернуть?</button>
+          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Какие есть размеры?')">✅ Размеры?</button>
+          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Сколько стоит золотой слиток?')">❌ Не по теме</button>
+        </div>
         <div class="chat-log" id="chatLog">
           <div class="msg bot">Привет! Спросите что-нибудь про магазин мерча — например «сколько стоит доставка?».</div>
         </div>
@@ -310,8 +316,9 @@
     <div class="case">
       <div class="case-top"><h3>📋 Форма записи → Sheets + Telegram</h3><span class="tag">заявки</span></div>
       <p>Базовая связка для бизнеса без CRM: форма, таблица для истории и мгновенное уведомление.</p>
-      <a class="btn primary" style="margin-top:10px;padding:10px 20px;font-size:14px;" href="https://t.me/Test_zapissi_bot" target="_blank">Написать боту → @Test_zapissi_bot</a>
-      <div class="stats" style="margin-top:16px;">
+      <div class="flow-caption">👆 Заявка приходит с веб-формы (не через бота) — тот же принцип
+      «форма → запись → уведомление», что уже видно на демо-заказе и Bitrix24 выше.</div>
+      <div class="stats">
         <div class="stat"><b>9 запусков</b>без единой ошибки</div>
       </div>
       <div class="stack"><code>n8n</code><code>Google Sheets</code><code>Telegram</code></div>
@@ -366,12 +373,9 @@
 <footer>© 2026 Сергей — Автоматизация бизнеса</footer>
 
 <script>
-// Адрес n8n. Сайт открывается по HTTPS — браузеры блокируют запросы
-// к обычному http://localhost с защищённой страницы (mixed content),
-// поэтому используем HTTPS-туннель ngrok. Временное решение до переезда
-// n8n на постоянный сервер с собственным доменом (Фаза 5 стратегии) —
-// туннель живёт, только пока запущен n8n на компьютере автора.
-const N8N_BASE = 'https://civil-uncaring-dexterity.ngrok-free.dev';
+// Адрес n8n — постоянный сервер (Hetzner + Caddy + Let's Encrypt),
+// работает круглосуточно независимо от компьютера автора.
+const N8N_BASE = 'https://n8n.avtomatiq.ru';
 
 async function postForm(path, fields) {
   const body = new URLSearchParams(fields); // form-urlencoded — без preflight-запроса
@@ -417,6 +421,11 @@ async function sendChat() {
   }
 }
 chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+function askQuick(text) {
+  chatInput.value = text;
+  sendChat();
+}
 
 // ---------- заказ ----------
 const ordBtn = document.getElementById('ordBtn');
