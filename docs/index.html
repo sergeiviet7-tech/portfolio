@@ -366,9 +366,12 @@
 <footer>© 2026 Сергей — Автоматизация бизнеса</footer>
 
 <script>
-// Адрес n8n. Для локальной проверки — localhost; при переезде на постоянный
-// сервер (Фаза 5 стратегии) заменить на публичный адрес n8n.
-const N8N_BASE = 'http://localhost:5678';
+// Адрес n8n. Сайт открывается по HTTPS — браузеры блокируют запросы
+// к обычному http://localhost с защищённой страницы (mixed content),
+// поэтому используем HTTPS-туннель ngrok. Временное решение до переезда
+// n8n на постоянный сервер с собственным доменом (Фаза 5 стратегии) —
+// туннель живёт, только пока запущен n8n на компьютере автора.
+const N8N_BASE = 'https://civil-uncaring-dexterity.ngrok-free.dev';
 
 async function postForm(path, fields) {
   const body = new URLSearchParams(fields); // form-urlencoded — без preflight-запроса
