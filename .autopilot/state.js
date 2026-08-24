@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T01:15:00+00:00",
+  "updatedAt": "2026-08-25T01:55:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -177,10 +177,13 @@ window.STATE =
       "zone": [
         "docs/index.html"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-08-25T01:18:00+00:00",
+      "commit": "9f38443",
+      "finishedAt": "2026-08-25T01:55:00+00:00"
     }
   ],
   "singlePass": null,
@@ -225,6 +228,18 @@ window.STATE =
     {
       "ticket": "03",
       "note": "Spec: смена спрайта на новую стадию брюха вызывается в finish() после overshoot-перелёта, а раскадровка требует смены в момент хруста (docs/index.html:797-836)."
+    },
+    {
+      "ticket": "04",
+      "note": "Craft: порог 820px зашит буквалом в двух местах (isSimpleMode() и narrow) вместо одной константы — синхронизировать вручную при будущей правке (docs/index.html:915)."
+    },
+    {
+      "ticket": "04",
+      "note": "Craft: narrow/simple вычисляются один раз при initDino() и не пересчитываются при resize/повороте экрана без перезагрузки — то же допущение, что было у simple и до этого таска."
+    },
+    {
+      "ticket": "04",
+      "note": "Найдено исполнителем, вне рамок тикета: в полосе ~820-907px десктопная парковка (heroPark.x) местами перекрывает текст hero — фиксированные пиксельные формулы у границы порога. Нужен отдельный тикет."
     }
   ],
   "reviewers": {
