@@ -912,7 +912,16 @@ function playEntrance() {
 
 function initDino() {
   const simple = isSimpleMode();
-  if (simple) {
+  const narrow = window.innerWidth < 820; // R26/A06 — на узком экране раскладка позиций другая,
+  // а не только «без анимации»: формулы ниже (heroPark от vw*0.14, servicesRect.left+70, 110/150)
+  // рассчитаны на широкий `.wrap` с полями и на узком экране накладывают Васю на текст
+  if (narrow) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    dino.setPose('closed');
+    place(vw - 8, vh * 0.42, 0.42, 0, false); // угол справа — текст на всех секциях кончается
+    // с отступом ≥40px от края (проверено на 375px), сюда Вася не залезает
+    entranceDone = true;
+  } else if (simple) {
     const vw = window.innerWidth, vh = window.innerHeight;
     heroPark = { x: Math.min(120, vw * 0.14), y: vh * 0.4 };
     dino.setPose('closed');
@@ -923,17 +932,19 @@ function initDino() {
   }
 
   scrollstage.onProgress(({ vh, servicesRect, demoRect }) => {
-    if (!entranceDone) return;
-    let zone = 'hero';
-    if (servicesRect.top <= vh * 0.5) zone = 'services';
-    if (demoRect.top <= vh * 0.5) zone = 'demo';
-    if (zone !== lastZone) {
-      lastZone = zone;
-      if (zone === 'hero') { dino.setPose('closed'); place(heroPark.x, heroPark.y, 1, 0, !simple); }
-      else if (zone === 'services') { dino.setPose('pointing'); place(servicesRect.left + 70, servicesRect.top + 90, 1.05, 0, !simple); }
-      else if (zone === 'demo') { dino.setPose('closed'); place(110, 150, 0.85, 14, !simple); }
+    if (!narrow && entranceDone) {
+      let zone = 'hero';
+      if (servicesRect.top <= vh * 0.5) zone = 'services';
+      if (demoRect.top <= vh * 0.5) zone = 'demo';
+      if (zone !== lastZone) {
+        lastZone = zone;
+        if (zone === 'hero') { dino.setPose('closed'); place(heroPark.x, heroPark.y, 1, 0, !simple); }
+        else if (zone === 'services') { dino.setPose('pointing'); place(servicesRect.left + 70, servicesRect.top + 90, 1.05, 0, !simple); }
+        else if (zone === 'demo') { dino.setPose('closed'); place(110, 150, 0.85, 14, !simple); }
+      }
     }
-    // пятый глоток — живой дашборд, съедается прокруткой, у него нет формы
+    // пятый глоток — живой дашборд, съедается прокруткой, у него нет формы —
+    // работает всегда, в т.ч. на мобильном, где Вася не переезжает по секциям
     const dashboardEl = document.getElementById('statsBox').closest('.demo-box');
     const dashRect = dashboardEl.getBoundingClientRect();
     if (dashRect.top < vh && dashRect.bottom <= vh) feast.feed(dashboardEl);
