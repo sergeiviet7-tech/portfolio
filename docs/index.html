@@ -71,8 +71,7 @@
   footer{text-align:center;padding:36px 24px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--border);}
 
   /* ---------- demo ---------- */
-  .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
-  @media (max-width:820px){.demo-grid{grid-template-columns:1fr;}}
+  .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:start;}
   .demo-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;}
   .demo-box h3{font-size:17px;margin-bottom:6px;}
   .demo-box .hint{color:var(--muted);font-size:13px;margin-bottom:16px;}
@@ -102,6 +101,16 @@
   .order-result{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-size:13.5px;color:var(--muted);}
   .order-result b{color:var(--accent);}
   .dash-frame{border-radius:12px;overflow:hidden;border:1px solid var(--border);margin-top:16px;}
+
+  /* case flow diagrams — реальные ноды из n8n, не иллюстрация "для красоты" */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0;padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;}
+  .flow .node{background:#20263a;border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:12.5px;color:var(--text);white-space:nowrap;}
+  .flow .node.accent{border-color:var(--accent);color:var(--accent);}
+  .flow .arrow{color:var(--muted);font-size:15px;flex:0 0 auto;}
+  .flow .branch{display:flex;flex-direction:column;gap:6px;}
+  .flow-caption{font-size:11.5px;color:var(--muted);margin-top:8px;}
+  .real-msg{background:#22283a;border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:13.5px;white-space:pre-line;margin:10px 0 4px;}
+  .real-msg-label{font-size:11px;color:var(--accent);margin-bottom:4px;}
 </style>
 </head>
 <body>
@@ -201,6 +210,23 @@
         </div>
         <div class="order-result" id="ordResult" style="display:none;"></div>
       </div>
+
+      <div class="demo-box">
+        <h3>🔗 Bitrix24 — форма → сделка → задача</h3>
+        <p class="hint">Отправьте заявку — в моём реальном Bitrix24 появится
+        настоящий лид и задача. Покажу их ID, не рисунок.</p>
+        <div class="order-form">
+          <input id="bxName" type="text" placeholder="Ваше имя" maxlength="60">
+          <input id="bxPhone" type="text" placeholder="Телефон" maxlength="30">
+          <button id="bxBtn" onclick="sendBitrix()">Оставить заявку</button>
+        </div>
+        <div class="steps" id="bxSteps">
+          <div class="step" data-step="0"><span class="dot">1</span> Заявка принята</div>
+          <div class="step" data-step="1"><span class="dot">2</span> Лид создан в CRM</div>
+          <div class="step" data-step="2"><span class="dot">✓</span> Задача поставлена менеджеру</div>
+        </div>
+        <div class="order-result" id="bxResult" style="display:none;"></div>
+      </div>
     </div>
 
     <div class="demo-box" style="margin-top:24px;">
@@ -223,6 +249,7 @@
     <div class="case">
       <div class="case-top"><h3>🛒 GG STORE — заказ под ключ</h3><span class="tag">e-commerce</span></div>
       <p>Заказ с сайта → расчёт суммы → запись в CRM → уведомления → живой дашборд с аналитикой.</p>
+      <div class="flow-caption">👆 Не верьте на слово — оформите заказ и посмотрите на живой дашборд в разделе «Демо» выше.</div>
       <div class="stats">
         <div class="stat"><b>4,7 сек</b>от заказа до уведомлений</div>
         <div class="stat"><b>5000 ₽</b>сумма посчитана автоматически (2 × 2500)</div>
@@ -233,6 +260,7 @@
     <div class="case">
       <div class="case-top"><h3>🧠 AI-ассистент на Gemini (RAG)</h3><span class="tag">искусственный интеллект</span></div>
       <p>Отвечает клиентам строго по базе знаний. Если ответа нет — честно передаёт вопрос человеку, а не выдумывает.</p>
+      <div class="flow-caption">👆 Спросите что-нибудь не по теме в чате из раздела «Демо» — увидите честную эскалацию сами.</div>
       <div class="stats">
         <div class="stat"><b>5,2 сек</b>время ответа (было 77,5 сек)</div>
         <div class="stat"><b>100%</b>эскалация доходит владельцу</div>
@@ -243,6 +271,7 @@
     <div class="case">
       <div class="case-top"><h3>🔗 Bitrix24 — форма → сделка → задача</h3><span class="tag">CRM</span></div>
       <p>Заявка с сайта сразу становится лидом в CRM и задачей ответственному менеджеру.</p>
+      <div class="flow-caption">👆 Оставьте заявку в разделе «Демо» выше — увидите настоящий номер лида и задачи из моего Bitrix24.</div>
       <div class="stats">
         <div class="stat"><b>2,9 сек</b>от формы до лида и задачи</div>
         <div class="stat"><b>0</b>ручного переноса данных</div>
@@ -253,7 +282,8 @@
     <div class="case">
       <div class="case-top"><h3>💬 Telegram-бот записи клиентов</h3><span class="tag">мессенджер</span></div>
       <p>Клиент пишет заявку одним сообщением боту — без сайта и формы. Подтверждение клиенту и заявка владельцу — сразу.</p>
-      <div class="stats">
+      <a class="btn primary" style="margin-top:10px;padding:10px 20px;font-size:14px;" href="https://t.me/Test_zapissi_bot" target="_blank">Написать боту → @Test_zapissi_bot</a>
+      <div class="stats" style="margin-top:16px;">
         <div class="stat"><b>21 запуск</b>без единой ошибки</div>
       </div>
       <div class="stack"><code>n8n</code><code>Telegram Bot API</code></div>
@@ -262,7 +292,8 @@
     <div class="case">
       <div class="case-top"><h3>📋 Форма записи → Sheets + Telegram</h3><span class="tag">заявки</span></div>
       <p>Базовая связка для бизнеса без CRM: форма, таблица для истории и мгновенное уведомление.</p>
-      <div class="stats">
+      <a class="btn primary" style="margin-top:10px;padding:10px 20px;font-size:14px;" href="https://t.me/Test_zapissi_bot" target="_blank">Написать боту → @Test_zapissi_bot</a>
+      <div class="stats" style="margin-top:16px;">
         <div class="stat"><b>9 запусков</b>без единой ошибки</div>
       </div>
       <div class="stack"><code>n8n</code><code>Google Sheets</code><code>Telegram</code></div>
@@ -271,6 +302,15 @@
     <div class="case">
       <div class="case-top"><h3>📊 Автоотчёты + авторассылка трек-номеров</h3><span class="tag">пост-продажа</span></div>
       <p>Еженедельная сводка владельцу без открытия таблиц + клиент сам узнаёт трек-номер, как только продавец его впишет.</p>
+      <div class="real-msg-label">📩 реальный текст, который бот прислал 21.08.2026</div>
+      <div class="real-msg">📊 ОТЧЁТ ЗА НЕДЕЛЮ (15.08.2026 - 21.08.2026)
+Заявок за неделю: 1
+Всего за всё время: 1
+
+По дням:
+21.08.2026: 1 (остальные дни — 0)</div>
+      <div class="real-msg-label">📩 реальный текст, который бот прислал клиенту после того, как я вписал трек-номер в таблицу</div>
+      <div class="real-msg">📦 Заказ 17097 отправлен! Трек-номер: RU1234567890CN</div>
       <div class="stats">
         <div class="stat"><b>раз в неделю</b>отчёт по дням</div>
         <div class="stat"><b>раз в минуту</b>проверка новых треков</div>
@@ -373,6 +413,37 @@ function revealSteps(totalMs) {
   ordSteps.forEach((s, i) => {
     setTimeout(() => s.classList.add('show', 'done'), i * stagger);
   });
+}
+
+// ---------- Bitrix24 ----------
+const bxBtn = document.getElementById('bxBtn');
+const bxSteps = document.querySelectorAll('#bxSteps .step');
+const bxResult = document.getElementById('bxResult');
+
+async function sendBitrix() {
+  const name = document.getElementById('bxName').value.trim() || 'Гость сайта';
+  const phone = document.getElementById('bxPhone').value.trim() || '+70000000000';
+
+  bxBtn.disabled = true;
+  bxSteps.forEach(s => s.classList.remove('show', 'done'));
+  bxResult.style.display = 'none';
+
+  try {
+    const data = await postForm('demo-bitrix', { name, phone });
+    if (!data.ok) throw new Error(data.error || 'Bitrix24 не принял заявку');
+    const stagger = Math.max(150, Math.min(280, (data.elapsedMs || 1000) / 4));
+    bxSteps.forEach((s, i) => setTimeout(() => s.classList.add('show', 'done'), i * stagger));
+    setTimeout(() => {
+      bxResult.style.display = 'block';
+      bxResult.innerHTML = `Лид <b>#${data.leadId}</b> и задача <b>#${data.taskId}</b> `
+        + `созданы в реальном Bitrix24 за <b>${(data.elapsedMs / 1000).toFixed(1)} сек</b>`;
+    }, bxSteps.length * 200 + 150);
+  } catch (e) {
+    bxResult.style.display = 'block';
+    bxResult.textContent = '⚠️ ' + e.message;
+  } finally {
+    bxBtn.disabled = false;
+  }
 }
 
 async function sendOrder() {
