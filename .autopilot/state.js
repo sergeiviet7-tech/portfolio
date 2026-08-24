@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T00:35:00+00:00",
+  "updatedAt": "2026-08-25T01:15:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -153,10 +153,13 @@ window.STATE =
       "zone": [
         "docs/index.html"
       ],
-      "status": "pending",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
-      "handoffs": 0
+      "handoffs": 0,
+      "startedAt": "2026-08-25T00:40:00+00:00",
+      "commit": "d63d739",
+      "finishedAt": "2026-08-25T01:15:00+00:00"
     },
     {
       "id": "04",
@@ -198,6 +201,30 @@ window.STATE =
       "axis": "craft",
       "finding": "box-shadow-паттерн теней (Npx Npx 0 var(--color)) повторён буквально в ~8 селекторах вместо общего класса; nth-child(1..6) для цвета тени карточек услуг вместо nth-child(3n+1/2/3)",
       "blocking": false
+    },
+    {
+      "ticket": "03",
+      "note": "Визуальная плавность анимации не подтверждена скриншотами — headless-браузер отдаёт document.hidden=true независимо от активности вкладки, requestAnimationFrame не тикает. Логика проверена окольными путями (без rAF, точные координаты). Нужен один ручной визуальный проход в обычном браузере перед публикацией."
+    },
+    {
+      "ticket": "03",
+      "note": "Craft: playEntrance() дублирует тот же rAF+easing цикл, что уже есть в place() — стоило звать place() дважды, а не переизобретать интерполяцию (docs/index.html:892-911)."
+    },
+    {
+      "ticket": "03",
+      "note": "Craft: позиция Васи хранится в трёх местах сразу (dinoAt, feast.current, DOM-transform) без единой точки правды — риск рассинхрона при добавлении новой точки перемещения (docs/index.html:875,884,897,904)."
+    },
+    {
+      "ticket": "03",
+      "note": "Craft: dino/feast/scrollstage — модули-замыкания с приватным состоянием, а склейка (dinoAt, entranceDone, lastZone, heroPark) — голые глобальные let без той же инкапсуляции (docs/index.html:870,888-891)."
+    },
+    {
+      "ticket": "03",
+      "note": "Spec: feast выставляет наружу setCurrent(t), которого нет в границе модуля из interfaces.md (там только feed()/progress()) — утечка внутреннего состояния (docs/index.html:759,841,875,884,897,904)."
+    },
+    {
+      "ticket": "03",
+      "note": "Spec: смена спрайта на новую стадию брюха вызывается в finish() после overshoot-перелёта, а раскадровка требует смены в момент хруста (docs/index.html:797-836)."
     }
   ],
   "reviewers": {
