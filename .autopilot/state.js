@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T00:09:23+07:00",
+  "updatedAt": "2026-08-25T00:35:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -60,7 +60,7 @@ window.STATE =
   ],
   "requirements": {
     "total": 38,
-    "done": 0,
+    "done": 4,
     "inTicket": 38,
     "inSpec": 38,
     "placeholder": 0,
@@ -82,11 +82,14 @@ window.STATE =
       "zone": [
         "docs/dino/"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
       "handoffs": 0,
-      "startedAt": "2026-08-25T00:09:23+07:00"
+      "startedAt": "2026-08-25T00:09:23+07:00",
+      "finishedAt": "2026-08-25T00:18:25+07:00",
+      "commit": "7123f3b",
+      "tests": "численная проверка силуэтов: max err 1.1px"
     },
     {
       "id": "02",
@@ -112,11 +115,12 @@ window.STATE =
       "zone": [
         "docs/index.html"
       ],
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
-      "repairs": 0,
       "handoffs": 0,
-      "startedAt": "2026-08-25T00:09:23+07:00"
+      "startedAt": "2026-08-25T00:09:23+07:00",
+      "commit": "6d2276c",
+      "finishedAt": "2026-08-25T00:35:00+00:00"
     },
     {
       "id": "03",
@@ -188,10 +192,17 @@ window.STATE =
     "findings": 9,
     "note": "G2: не было палитры HEX, цикла ходьбы, 3 из 4 приёмов анимации, раскладки кадров, z-index, тона, тени, правила общего холста, запуска 5-го виджета — всё дописано в спеку"
   },
-  "concerns": [],
+  "concerns": [
+    {
+      "ticket": "02",
+      "axis": "craft",
+      "finding": "box-shadow-паттерн теней (Npx Npx 0 var(--color)) повторён буквально в ~8 селекторах вместо общего класса; nth-child(1..6) для цвета тени карточек услуг вместо nth-child(3n+1/2/3)",
+      "blocking": false
+    }
+  ],
   "reviewers": {
-    "manifestSpec": null,
-    "craft": null
+    "manifestSpec": "a30d53559449decfe",
+    "craft": "a7eb2de91e99a1022"
   },
   "blind": null
 }
