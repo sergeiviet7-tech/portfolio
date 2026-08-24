@@ -256,6 +256,24 @@
         </div>
         <div class="order-result" id="bxResult" style="display:none;"></div>
       </div>
+
+      <div class="demo-box">
+        <h3>📋 Запись на услугу — форма</h3>
+        <p class="hint">Так работает запись в салон или на консультацию: имя,
+        телефон, комментарий — и сразу в таблицу заявок.</p>
+        <div class="order-form">
+          <input id="bkName" type="text" placeholder="Ваше имя" maxlength="60">
+          <input id="bkPhone" type="text" placeholder="Телефон" maxlength="30">
+          <input id="bkComment" type="text" placeholder="Комментарий (например «стрижка в пятницу»)" maxlength="200">
+          <button id="bkBtn" onclick="sendBooking()">Записаться</button>
+        </div>
+        <div class="steps" id="bkSteps">
+          <div class="step" data-step="0"><span class="dot">1</span> Заявка принята</div>
+          <div class="step" data-step="1"><span class="dot">2</span> Записано в таблицу</div>
+          <div class="step" data-step="2"><span class="dot">✓</span> Готово</div>
+        </div>
+        <div class="order-result" id="bkResult" style="display:none;"></div>
+      </div>
     </div>
 
     <div class="demo-box" style="margin-top:24px;">
@@ -491,6 +509,38 @@ async function sendBitrix() {
     bxResult.textContent = '⚠️ ' + e.message;
   } finally {
     bxBtn.disabled = false;
+  }
+}
+
+// ---------- Запись на услугу ----------
+const bkBtn = document.getElementById('bkBtn');
+const bkSteps = document.querySelectorAll('#bkSteps .step');
+const bkResult = document.getElementById('bkResult');
+
+async function sendBooking() {
+  const name = document.getElementById('bkName').value.trim() || 'Гость сайта';
+  const phone = document.getElementById('bkPhone').value.trim() || '—';
+  const comment = document.getElementById('bkComment').value.trim() || '—';
+
+  bkBtn.disabled = true;
+  bkSteps.forEach(s => s.classList.remove('show', 'done'));
+  bkResult.style.display = 'none';
+
+  try {
+    const data = await postForm('demo-booking', { name, phone, comment });
+    if (!data.ok) throw new Error(data.error || 'Не удалось записаться');
+    const stagger = Math.max(150, Math.min(280, (data.elapsedMs || 800) / 3));
+    bkSteps.forEach((s, i) => setTimeout(() => s.classList.add('show', 'done'), i * stagger));
+    setTimeout(() => {
+      bkResult.style.display = 'block';
+      bkResult.innerHTML = `Заявка от <b>${data.name}</b> записана в таблицу `
+        + `за <b>${(data.elapsedMs / 1000).toFixed(1)} сек</b>`;
+    }, bkSteps.length * 200 + 150);
+  } catch (e) {
+    bkResult.style.display = 'block';
+    bkResult.textContent = '⚠️ ' + e.message;
+  } finally {
+    bkBtn.disabled = false;
   }
 }
 
