@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T01:55:00+00:00",
+  "updatedAt": "2026-08-25T02:30:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -59,9 +59,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 38,
+    "total": 41,
     "done": 4,
-    "inTicket": 38,
+    "inTicket": 41,
     "inSpec": 38,
     "placeholder": 0,
     "deferred": 0,
@@ -184,6 +184,25 @@ window.STATE =
       "startedAt": "2026-08-25T01:18:00+00:00",
       "commit": "9f38443",
       "finishedAt": "2026-08-25T01:55:00+00:00"
+    },
+    {
+      "id": "05",
+      "title": "Визуальный язык: цвет на фон, чёрный в текст",
+      "status": "in-progress",
+      "startedAt": "2026-08-25T02:30:00+00:00",
+      "wave": 4,
+      "blockedBy": [
+        "04"
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Демо: один виджет за раз, снизу вверх",
+      "status": "pending",
+      "wave": 5,
+      "blockedBy": [
+        "05"
+      ]
     }
   ],
   "singlePass": null,
