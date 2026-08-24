@@ -25,7 +25,7 @@ if [ -z "${N8N_API_KEY:-}" ]; then
   exit 1
 fi
 
-BASE="${N8N_URL:-http://localhost:5678}/api/v1"
+BASE="${N8N_URL:-https://n8n.avtomatiq.ru}/api/v1"
 METHOD="${1:-GET}"
 ENDPOINT="${2:-/workflows}"
 shift 2 2>/dev/null || true
