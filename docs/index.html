@@ -46,7 +46,15 @@
   .btn.primary{background:var(--lime);color:var(--ink);}
   .btn.ghost{background:var(--pink);color:var(--ink);font:inherit;cursor:pointer;text-transform:uppercase;}
 
-  #dino-layer{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:500;}
+  #dino-layer{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:500;overflow:hidden;}
+  #dino-wrap{position:absolute;top:0;left:0;width:220px;height:220px;z-index:2;
+    transform-origin:50% 50%;opacity:0;filter:drop-shadow(6px 8px 0 var(--lime));}
+  .dino-sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+  #dino-img-alt{opacity:0;}
+  .flying-card{position:absolute;top:0;left:0;width:64px;height:44px;z-index:3;
+    background:var(--yellow);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);}
+  .throat-lump{position:absolute;top:0;left:0;width:32px;height:32px;z-index:2;border-radius:50%;
+    background:var(--lime);border:3px solid var(--ink);}
 
   /* ---------- sections ---------- */
   section{padding:80px 0;}
@@ -146,7 +154,12 @@
 </head>
 <body>
 
-<div id="dino-layer"></div>
+<div id="dino-layer" aria-hidden="true">
+  <div id="dino-wrap">
+    <img id="dino-img" class="dino-sprite" alt="">
+    <img id="dino-img-alt" class="dino-sprite" alt="">
+  </div>
+</div>
 
 <header class="nav">
   <div class="nav-inner">
@@ -643,6 +656,315 @@ async function sendOrder() {
     ordBtn.disabled = false;
   }
 }
+</script>
+
+<script>
+// ==================== Вася: движение, поедание, рост пуза ====================
+// Ничего здесь не меняет и не оборачивает postForm/sendChat/sendOrder/sendBitrix/
+// sendBooking/loadStats/N8N_BASE выше — только слушает результат их работы через
+// DOM (MutationObserver на панели результата) и через прокрутку (дашборд).
+
+const DINO_BASE = 'dino/';
+const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+function isSimpleMode() { return reducedMotionMQ.matches || window.innerWidth < 820; } // R22.1, R26/A06
+
+function animateRAF(duration, onUpdate, onDone) {
+  const t0 = performance.now();
+  function tick(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    onUpdate(p);
+    if (p < 1) requestAnimationFrame(tick); else if (onDone) onDone();
+  }
+  requestAnimationFrame(tick);
+}
+function easeInOutQuad(t) { return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(t-1, 3) + c1*Math.pow(t-1, 2); }
+
+// ---------- dino: состояние персонажа (поза, кадр, стадия брюха) ----------
+const dino = (() => {
+  const wrap = document.getElementById('dino-wrap');
+  const img = document.getElementById('dino-img');
+  const imgAlt = document.getElementById('dino-img-alt');
+  let belly = 0;
+  // Исходники смотрят влево (см. спецификацию). Вася почти всегда стоит лицом
+  // вправо, в сторону контента — поэтому по умолчанию зеркалим, и снимаем
+  // зеркало только на время цикла ходьбы влево.
+  let mirrored = true;
+  let prevPose = null;
+  let walkRAF = null;
+  let walkFrame = 1;
+
+  function src(name) { return DINO_BASE + name; }
+  function preload(name) { const im = new Image(); im.src = src(name); return im; }
+  function applyMirror() { wrap.style.setProperty('--mirror', mirrored ? '-1' : '1'); }
+
+  function stopWalk() { if (walkRAF) { cancelAnimationFrame(walkRAF); walkRAF = null; } }
+
+  function runWalk() {
+    let last = 0;
+    function step(now) {
+      if (now - last >= 1000/12) {
+        walkFrame = walkFrame % 17 + 1;
+        img.src = src('walk-' + String(walkFrame).padStart(2, '0') + '.webp');
+        last = now;
+      }
+      walkRAF = requestAnimationFrame(step);
+    }
+    walkRAF = requestAnimationFrame(step);
+  }
+
+  function setPose(name) {
+    if (name === prevPose) return;
+    if (name === 'walk') {
+      mirrored = false; applyMirror(); runWalk();
+    } else {
+      if (prevPose === 'walk') { mirrored = true; applyMirror(); } // «разворачивается» после ходьбы
+      stopWalk();
+      if (name === 'closed') img.src = src(`belly${belly}-closed.webp`);
+      else if (name === 'pointing') img.src = src('pointing.webp');
+      else if (name === 'stuffed') img.src = src('stuffed.webp');
+    }
+    prevPose = name;
+    wrap.style.opacity = '1';
+  }
+
+  function setBelly(n) {
+    if (n <= belly) return; // A04/R19.1 — стадия не откатывается назад при прокрутке
+    belly = Math.min(4, n);
+    preload(`belly${belly}-open.webp`); // ленивая догрузка только нужной стадии (R22.2)
+    if (prevPose === 'closed') img.src = src(`belly${belly}-closed.webp`);
+  }
+
+  function openMouth(t) {
+    imgAlt.src = src(`belly${belly}-open.webp`);
+    imgAlt.style.opacity = String(t);
+  }
+
+  function moveTo(x, y, scale, rot) {
+    wrap.style.transform =
+      `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${rot}deg) scaleX(var(--mirror))`;
+  }
+
+  applyMirror();
+  return { setPose, setBelly, openMouth, moveTo };
+})();
+
+// ---------- feast: механика поедания — что летит, когда, в каком порядке ----------
+const feast = (() => {
+  const layer = document.getElementById('dino-layer');
+  const eaten = new WeakSet();
+  let fed = 0;
+  let current = { x: 0, y: 0, scale: 1, rot: 0 }; // текущее положение Васи (обновляет склейка)
+
+  function setCurrent(t) { current = t; }
+
+  function spawnCard(x, y) {
+    const card = document.createElement('div');
+    card.className = 'flying-card';
+    card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(1)`;
+    layer.appendChild(card);
+    return card;
+  }
+
+  function flyCard(card, x0, y0, x1, y1, duration, onDone) {
+    const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 140; // дуга вверх — «по диагонали»
+    animateRAF(duration, p => {
+      const e = p*p*(3 - 2*p); // smoothstep
+      const x = (1-e)*(1-e)*x0 + 2*(1-e)*e*cx + e*e*x1;
+      const y = (1-e)*(1-e)*y0 + 2*(1-e)*e*cy + e*e*y1;
+      const scale = 1 - 0.85*e;
+      const rot = 220*e;
+      card.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${scale}) rotate(${rot}deg)`;
+      card.style.zIndex = e > 0.55 ? '1' : '3'; // уходит под слой персонажа перед хрустом
+      dino.openMouth(Math.min(1, e*2));
+    }, onDone);
+  }
+
+  function spawnLump() {
+    const r = document.getElementById('dino-wrap').getBoundingClientRect();
+    const lump = document.createElement('div');
+    lump.className = 'throat-lump';
+    layer.appendChild(lump);
+    const x = r.left + r.width*0.52;
+    const y0 = r.top + r.height*0.42, y1 = r.top + r.height*0.78;
+    animateRAF(480, p => {
+      const y = y0 + (y1-y0)*p;
+      lump.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${1-0.3*p})`;
+      lump.style.opacity = String(1 - p*0.7);
+    }, () => lump.remove());
+  }
+
+  function chompThenOvershoot(cb) {
+    const base = { ...current };
+    animateRAF(200, p => { // хруст — сплющивание
+      const s = p < 0.5 ? base.scale + 0.16*(p/0.5) : base.scale + 0.16*(1 - (p-0.5)/0.5);
+      dino.moveTo(base.x, base.y, s, base.rot);
+    }, () => {
+      animateRAF(420, p => { // перелёт с overshoot-кривой
+        const e = easeOutBack(p);
+        dino.moveTo(base.x + 16*(1-e), base.y, base.scale, base.rot);
+      }, () => { dino.moveTo(base.x, base.y, base.scale, base.rot); cb(); });
+    });
+  }
+
+  function feed(widgetEl) {
+    if (eaten.has(widgetEl)) return Promise.resolve(false); // A05/R16.2 — повторно не кормим
+    eaten.add(widgetEl);
+    return new Promise(resolve => {
+      const finish = () => {
+        fed++;
+        dino.setBelly(fed);
+        if (fed >= 5) dino.setPose('stuffed');
+        resolve(true);
+      };
+      if (isSimpleMode()) { finish(); return; } // без полёта — только рост пуза
+      const rect = widgetEl.getBoundingClientRect();
+      const x0 = rect.left + rect.width/2, y0 = rect.top + rect.height/2;
+      const wr = document.getElementById('dino-wrap').getBoundingClientRect();
+      const x1 = wr.left + wr.width*0.5, y1 = wr.top + wr.height*0.4;
+      const base = { ...current };
+      dino.moveTo(base.x - 14, base.y, base.scale, base.rot); // замах
+      setTimeout(() => {
+        dino.moveTo(base.x, base.y, base.scale, base.rot);
+        const card = spawnCard(x0, y0);
+        flyCard(card, x0, y0, x1, y1, 520, () => {
+          card.remove();
+          dino.openMouth(0);
+          chompThenOvershoot(() => { spawnLump(); finish(); });
+        });
+      }, 160);
+    });
+  }
+
+  function progress() { return fed; }
+
+  return { feed, progress, setCurrent };
+})();
+
+// ---------- scrollstage: привязка прогресса к прокрутке ----------
+const scrollstage = (() => {
+  const cbs = [];
+  let ticking = false;
+  function compute() {
+    const vh = window.innerHeight, vw = window.innerWidth;
+    const servicesRect = document.getElementById('services').getBoundingClientRect();
+    const demoRect = document.getElementById('demo').getBoundingClientRect();
+    cbs.forEach(cb => cb({ vw, vh, servicesRect, demoRect }));
+  }
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { compute(); ticking = false; });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  // если вкладка была свёрнута/скрыта, rAF мог не дождаться следующего кадра —
+  // при возврате снимаем защёлку и досчитываем прогресс явно
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { ticking = false; compute(); }
+  });
+  return { onProgress(cb) { cbs.push(cb); compute(); } };
+})();
+
+// ---------- склейка: кто где стоит и когда что ест ----------
+let dinoAt = { x: 0, y: 0, scale: 1, rot: 0 };
+function place(x, y, scale, rot, animated) {
+  const from = { ...dinoAt };
+  const to = { x, y, scale, rot };
+  if (!animated) {
+    dinoAt = to; feast.setCurrent(to); dino.moveTo(x, y, scale, rot);
+    return;
+  }
+  animateRAF(480, p => {
+    const e = easeInOutQuad(p);
+    const cur = {
+      x: from.x + (to.x-from.x)*e, y: from.y + (to.y-from.y)*e,
+      scale: from.scale + (to.scale-from.scale)*e, rot: from.rot + (to.rot-from.rot)*e,
+    };
+    dinoAt = cur; feast.setCurrent(cur); dino.moveTo(cur.x, cur.y, cur.scale, cur.rot);
+  });
+}
+
+let entranceDone = false;
+let lastZone = 'hero';
+let heroPark = { x: 0, y: 0 };
+
+function playEntrance() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const startX = vw * 0.86, parkX = Math.min(150, vw * 0.16), y = vh * 0.4;
+  heroPark = { x: parkX, y };
+  dino.setPose('closed');
+  dinoAt = { x: startX, y, scale: 1, rot: 0 }; feast.setCurrent(dinoAt);
+  dino.moveTo(startX, y, 1, 0);
+  setTimeout(() => {
+    dino.setPose('walk');
+    animateRAF(2200, p => {
+      const e = easeInOutQuad(p);
+      const x = startX + (parkX - startX)*e;
+      dinoAt = { x, y, scale: 1, rot: 0 }; feast.setCurrent(dinoAt);
+      dino.moveTo(x, y, 1, 0);
+    }, () => {
+      dino.setPose('closed'); // ходьба закончилась — здесь же и «разворачивается»
+      entranceDone = true;
+    });
+  }, 650);
+}
+
+function initDino() {
+  const simple = isSimpleMode();
+  if (simple) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    heroPark = { x: Math.min(120, vw * 0.14), y: vh * 0.4 };
+    dino.setPose('closed');
+    place(heroPark.x, heroPark.y, 0.85, 0, false);
+    entranceDone = true;
+  } else {
+    playEntrance();
+  }
+
+  scrollstage.onProgress(({ vh, servicesRect, demoRect }) => {
+    if (!entranceDone) return;
+    let zone = 'hero';
+    if (servicesRect.top <= vh * 0.5) zone = 'services';
+    if (demoRect.top <= vh * 0.5) zone = 'demo';
+    if (zone !== lastZone) {
+      lastZone = zone;
+      if (zone === 'hero') { dino.setPose('closed'); place(heroPark.x, heroPark.y, 1, 0, !simple); }
+      else if (zone === 'services') { dino.setPose('pointing'); place(servicesRect.left + 70, servicesRect.top + 90, 1.05, 0, !simple); }
+      else if (zone === 'demo') { dino.setPose('closed'); place(110, 150, 0.85, 14, !simple); }
+    }
+    // пятый глоток — живой дашборд, съедается прокруткой, у него нет формы
+    const dashboardEl = document.getElementById('statsBox').closest('.demo-box');
+    const dashRect = dashboardEl.getBoundingClientRect();
+    if (dashRect.top < vh && dashRect.bottom <= vh) feast.feed(dashboardEl);
+  });
+}
+
+// ---------- реакция на успешную отправку живых демо (сами функции не трогаем) ----------
+function watchResultPanel(resultId) {
+  const el = document.getElementById(resultId);
+  const widget = el.closest('.demo-box');
+  new MutationObserver(() => {
+    if (el.style.display === 'block' && !el.textContent.trim().startsWith('⚠️')) feast.feed(widget);
+  }).observe(el, { attributes: true, attributeFilter: ['style'] });
+}
+
+function watchChat() {
+  const chatLogEl = document.getElementById('chatLog');
+  const widget = chatLogEl.closest('.demo-box');
+  new MutationObserver(muts => {
+    muts.forEach(m => m.addedNodes.forEach(node => {
+      if (node.nodeType === 1 && node.classList.contains('bot') && !node.classList.contains('pending')
+        && !node.textContent.trim().startsWith('⚠️')) feast.feed(widget);
+    }));
+  }).observe(chatLogEl, { childList: true });
+}
+
+initDino();
+watchChat();
+watchResultPanel('ordResult');
+watchResultPanel('bxResult');
+watchResultPanel('bkResult');
 </script>
 </body>
 </html>
