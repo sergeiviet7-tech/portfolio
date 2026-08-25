@@ -231,6 +231,15 @@
   .demo-viewport > .demo-box.is-live{visibility:visible;}
   /* кликабелен только на плато — на выезде и в полёте виджет не ловит нажатия */
   .demo-viewport > .demo-box.is-plateau{pointer-events:auto;}
+  /* R55 — на узком экране виджет не в сцене, а в обычном потоке, поэтому после
+     глотка его надо убрать самому: иначе Вася «съел», а карточка осталась на
+     месте. Схлопывается вверх-влево, туда же, куда улетела её копия. Место в
+     потоке не схлопываем — иначе страница дёрнется под пальцем */
+  .demo-box.is-eaten{opacity:0;transform:scale(.72) translate(-14%,-10%);
+    transition:opacity .28s ease, transform .28s ease;pointer-events:none;}
+  @media (prefers-reduced-motion: reduce){
+    .demo-box.is-eaten{transition:none;}
+  }
   /* секция клипует содержимое (закруглённые углы + пятно), но `overflow:hidden`
      сделал бы её скролл-контейнером и убил `sticky`. `clip` клипует так же,
      но скролл-контейнер не создаёт. */
@@ -1013,6 +1022,11 @@ const dino = (() => {
   function openMouth(t) {
     imgAlt.src = src(`belly${belly}-open.webp`);
     imgAlt.style.opacity = String(t);
+    // кадр с открытой пастью кладётся ПОВЕРХ кадра с закрытой; пока он
+    // полупрозрачен, сквозь него просвечивает нижний — и выглядит это как
+    // вторая, «старая» тушка за спиной. Поэтому нижний кадр прячем, как
+    // только верхний стал заметен
+    img.style.visibility = t > 0.05 ? 'hidden' : 'visible';
   }
 
   function moveTo(x, y, scale, rot) {
@@ -1280,8 +1294,18 @@ function mobileSlot(zone, vh) {
   // экрана, поэтому в углах он заметно меньше: холст ≤160 → спрайт ≈118–126px.
   // Крупнее — закрывает пол-строки и мешает читать.
   const w = Math.min(wHero, Math.max(120, Math.min(vw * 0.40, 160)));
+  // нижняя парковка целится в пустое место СЛЕВА ОТ КНОПОК первого экрана —
+  // они прижаты вправо (R43), и под Васю там оставлено место. Прижатие к самому
+  // низу экрана роняло его ниже кнопок: снизу он налезал на следующую секцию,
+  // а место рядом с кнопками простаивало
+  let yLow = vh - pad - (SPRITE.b - 0.5) * w;
+  const cta = document.querySelector('.hero .cta-row');
+  if (cta) {
+    const r = cta.getBoundingClientRect();
+    if (r.height) yLow = Math.min(yLow, r.top + r.height / 2);
+  }
   return { x: pad + (0.5 - SPRITE.l) * w,
-           y: zone === 'idle' ? vh - pad - (SPRITE.b - 0.5) * w    // левый низ
+           y: zone === 'idle' ? yLow                               // левый низ
                               : navH + pad + (0.5 - SPRITE.t) * w, // левый верх
            scale: w / DINO_BOX, rot: 0 };
 }
@@ -1447,11 +1471,21 @@ const demoStage = (() => {
   const EAT_LINE = 0.55; // доля экрана: ниже неё нижняя кромка виджета — он съеден
   let queued = 0, chewing = false;
   function updateSimple(vh) {
+    // прокрутили назад — съеденный виджет возвращается на место: пузо при этом
+    // не откатывается (feast помнит, что он уже съеден), но читать и трогать
+    // форму снова можно
+    boxes.forEach(b => {
+      if (b.classList.contains('is-eaten')
+          && b.getBoundingClientRect().bottom > vh * EAT_LINE) b.classList.remove('is-eaten');
+    });
     if (chewing || queued >= boxes.length) return;
     const b = boxes[queued];
     if (b.getBoundingClientRect().bottom > vh * EAT_LINE) return;
     queued++; chewing = true;
-    feast.feed(b).then(() => { chewing = false; updateSimple(window.innerHeight); });
+    feast.feed(b).then(eaten => {
+      if (eaten) b.classList.add('is-eaten'); // карточка исчезает вслед за копией
+      chewing = false; updateSimple(window.innerHeight);
+    });
   }
 
   function update(vh) {
