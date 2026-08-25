@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Safari на телефоне отдавал страницу из кеша даже после обновления, и правки
+     «не доезжали». Файл лёгкий и статический — держать его в кеше незачем. -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Вася — автоматизация для малого бизнеса</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1076,10 +1081,7 @@ const feast = (() => {
       const rot = 220*e;
       card.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${scale}) rotate(${rot}deg)`;
       card.style.zIndex = e > 0.9 ? '1' : '3'; // прячется под персонажа только на входе в пасть
-      // пасть распахивается сразу, как карточка тронулась, а не к середине пути:
-      // так он «ждёт» её с открытым ртом, а не разевает в последний момент.
-      // Закрывается уже после того, как карточка вошла — см. задержку в feed()
-      dino.openMouth(Math.min(1, e*6));
+      dino.openMouth(1); // пасть уже открыта с замаха — держим её так весь полёт
       // R64 — Вася подрастает по мере подлёта карточки, заметно, а не на 200мс
       if (e > 0.45) {
         const g = (e - 0.45) / 0.55; // 0 → 1 на последней половине полёта
@@ -1148,6 +1150,9 @@ const feast = (() => {
       const lift = narrow ? Math.max(0, Math.min(140, Math.min(y0, y1) - 16)) : 140;
       const base = { ...current };
       dino.moveTo(base.x - 14, base.y, base.scale, base.rot); // замах
+      dino.openMouth(1); // пасть распахивается ДО того, как карточка тронулась
+      // полсекунды он стоит с открытым ртом, и только потом карточка летит —
+      // раньше пасть раскрывалась уже на подлёте, впритык, и это не читалось
       setTimeout(() => {
         dino.moveTo(base.x, base.y, base.scale, base.rot);
         const card = spawnCard(x0, y0);
@@ -1162,7 +1167,7 @@ const feast = (() => {
             chompThenOvershoot(() => { spawnLump(); finish(); }, base);
           }, 220);
         }, lift);
-      }, 160);
+      }, 480);
     });
   }
 
