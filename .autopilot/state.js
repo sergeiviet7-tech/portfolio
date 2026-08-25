@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T14:30:00+00:00",
+  "updatedAt": "2026-08-25T16:10:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -224,12 +224,14 @@ window.STATE =
     {
       "id": "08",
       "title": "Мобильная анимация: траектория и поедание",
-      "status": "in-progress",
+      "status": "done",
       "startedAt": "2026-08-25T14:30:00+00:00",
       "wave": 7,
       "blockedBy": [
         "07"
-      ]
+      ],
+      "commit": "9e26b4e",
+      "finishedAt": "2026-08-25T16:10:00+00:00"
     }
   ],
   "singlePass": null,
