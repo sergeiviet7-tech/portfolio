@@ -11,7 +11,7 @@ window.STATE =
   "memoryFile": "CLAUDE.md",
   "skillDir": "/Users/borodasergeich/.claude/skills/autopilot",
   "startedAt": "2026-08-24T23:45:43+07:00",
-  "updatedAt": "2026-08-25T02:30:00+00:00",
+  "updatedAt": "2026-08-25T09:30:00+00:00",
   "finishedAt": null,
   "stages": [
     {
@@ -188,21 +188,25 @@ window.STATE =
     {
       "id": "05",
       "title": "Визуальный язык: цвет на фон, чёрный в текст",
-      "status": "in-progress",
+      "status": "done",
       "startedAt": "2026-08-25T02:30:00+00:00",
       "wave": 4,
       "blockedBy": [
         "04"
-      ]
+      ],
+      "commit": "c2bca41",
+      "finishedAt": "2026-08-25T09:30:00+00:00",
+      "repairs": 3
     },
     {
       "id": "06",
       "title": "Демо: один виджет за раз, снизу вверх",
-      "status": "pending",
+      "status": "in-progress",
       "wave": 5,
       "blockedBy": [
         "05"
-      ]
+      ],
+      "startedAt": "2026-08-25T09:30:00+00:00"
     }
   ],
   "singlePass": null,
@@ -259,6 +263,30 @@ window.STATE =
     {
       "ticket": "04",
       "note": "Найдено исполнителем, вне рамок тикета: в полосе ~820-907px десктопная парковка (heroPark.x) местами перекрывает текст hero — фиксированные пиксельные формулы у границы порога. Нужен отдельный тикет."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: порог 820 размножился до шести мест (4 литерала в JS + 2 медиазапроса) — нужна одна константа/isNarrow()."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: mobileSlot() масштаб sc=Math.min(...,(seam.h-12)/DINO_BOX) без нижней границы — при узком шве даёт ноль/отрицательный масштаб. Сейчас не срабатывает (seam.h=123), но риск есть."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: mobileSeam() заново меряет #demo, хотя scrollstage.onProgress уже отдаёт demoRect в тот же колбэк (Reinvention)."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: комментарий на строке 98 ссылается на несуществующую функцию textColumn (реальная — colEdges) и утверждает правило, которого код не соблюдает."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: двойной font-size в блоке footer (13.5px мёртв); хексы #EAFFD0/#0B0D0A литералами при наличии токенов --text/--bg."
+    },
+    {
+      "ticket": "05",
+      "note": "Craft: имена в mobileSlot (s, sc, h, y0, y1, c0, c1, yc) и параметр dinoFit(...,emphasis) вместо maxScale — самое сложное место читается только по комментариям."
     }
   ],
   "reviewers": {
