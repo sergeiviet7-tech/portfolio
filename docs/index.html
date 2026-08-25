@@ -259,8 +259,12 @@
     .demo-viewport{position:static;height:auto;display:block;padding:0;pointer-events:auto;}
     /* :not(.is-eaten) обязателен — без него `!important` тут перебивал
        схлопывание съеденной карточки, и она оставалась на месте (R55) */
-    .demo-viewport > .demo-box:not(.is-eaten){visibility:visible;
+    .demo-viewport > .demo-box:not(.is-eaten):not(.is-flying){visibility:visible;
       transform:none !important;opacity:1 !important;margin-bottom:26px;}
+    /* пока карточка летит в пасть, `!important` снят — иначе он перебивал
+       inline-трансформ полёта, и карточка стояла на месте */
+    .demo-viewport > .demo-box.is-flying{visibility:visible;margin-bottom:26px;
+      pointer-events:none;}
     .demo-viewport > .demo-box.is-eaten{visibility:visible;margin-bottom:26px;}
   }
 
@@ -1157,7 +1161,10 @@ const feast = (() => {
       // раньше пасть раскрывалась уже на подлёте, впритык, и это не читалось
       setTimeout(() => {
         dino.moveTo(base.x, base.y, base.scale, base.rot);
+        // на узком экране в пасть летит сама карточка (flyBoxToMouth), поэтому
+        // копию-заглушку не рисуем — иначе к морде летят два объекта разом
         const card = spawnCard(x0, y0);
+        if (narrow) card.style.display = 'none';
         flyCard(card, x0, y0, x1, y1, 520, () => {
           card.remove();
           // R63 — пасть держится открытой ещё мгновение после того, как карточка
@@ -1505,6 +1512,33 @@ const demoStage = (() => {
     const r = b.getBoundingClientRect();
     return (r.top + r.bottom) / 2 < vh * EAT_LINE;
   };
+  // На широком экране карточку двигает сама сцена, и она уезжает в пасть на
+  // глазах. На узком сцены нет, и раньше улетала только жёлтая копия, а карточка
+  // просто гасла на месте. Здесь тот же полёт, но самим элементом: уменьшается,
+  // уходит по дуге к морде и там пропадает
+  function flyBoxToMouth(b) {
+    if (reducedMotionMQ.matches) return;
+    const r = b.getBoundingClientRect();
+    const wr = document.getElementById('dino-wrap').getBoundingClientRect();
+    const dx = (wr.left + wr.width * 0.62) - (r.left + r.width / 2);
+    const dy = (wr.top + wr.height * 0.34) - (r.top + r.height / 2);
+    b.classList.add('is-flying'); // снимает !important, иначе полёт не виден
+    b.style.transformOrigin = '50% 50%';
+    b.style.willChange = 'transform, opacity';
+    animateRAF(420, p => {
+      const e = easeInOutQuad(p);
+      const lift = -70 * Math.sin(Math.PI * e); // дуга вверх, а не по прямой
+      b.style.transform =
+        `translate(${(dx*e).toFixed(1)}px, ${(dy*e + lift).toFixed(1)}px) `
+        + `scale(${(1 - 0.82*e).toFixed(3)}) rotate(${(18*e).toFixed(1)}deg)`;
+      b.style.opacity = String(e > 0.75 ? Math.max(0, 1 - (e - 0.75) / 0.25) : 1);
+    }, () => {
+      b.classList.add('is-eaten'); // класс держит её скрытой после полёта
+      b.classList.remove('is-flying');
+      b.style.transform = ''; b.style.opacity = ''; b.style.willChange = '';
+    });
+  }
+
   let queued = 0, chewing = false;
   function updateSimple(vh) {
     // прокрутили назад — съеденный виджет возвращается на место: пузо при этом
@@ -1517,8 +1551,9 @@ const demoStage = (() => {
     const b = boxes[queued];
     if (!passed(b, vh)) return;
     queued++; chewing = true;
+    flyBoxToMouth(b); // сама карточка летит в пасть, а не только её копия
     feast.feed(b).then(eaten => {
-      if (eaten) b.classList.add('is-eaten'); // карточка исчезает вслед за копией
+      if (eaten) b.classList.add('is-eaten');
       chewing = false; updateSimple(window.innerHeight);
     });
   }
