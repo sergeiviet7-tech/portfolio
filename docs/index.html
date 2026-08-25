@@ -92,26 +92,22 @@
     text-shadow:6px 6px 0 var(--pink);}
   .hero p{color:var(--ink);max-width:620px;margin:0 0 34px;font-size:clamp(16px,1.9vw,20px);font-weight:600;}
   .cta-row{display:flex;gap:18px;justify-content:flex-start;flex-wrap:wrap;}
-  /* Вася живёт в fixed-слое и висит над всеми секциями сразу, поэтому текст
-     обязан оставить ему полосу — иначе он неизбежно наезжает на буквы на любой
-     прокрутке. На широком экране полоса слева, на узком — справа. Ширину полосы
-     JS читает с этих же отступов (textColumn/dinoStrip), так что числа здесь —
-     единственный источник истины, дублировать их в JS не нужно. */
+  /* На широком экране Вася живёт в полосе слева от текстовой колонки — её
+     ширину JS читает с этого же отступа (colEdges/dinoStrip), так что число
+     здесь единственный источник истины, дублировать его в JS не нужно. */
   @media (min-width:820px){
     .slab > .wrap{max-width:1240px;padding-left:clamp(340px,27vw,430px);}
   }
-  /* R42 — на узком экране Вася едет по диагонали: наверху страницы он идёт по
-     правому краю, внизу — по левому. Текст уступает полосу с той стороны, где
-     он в этот момент находится (границу читает JS через colEdges). */
+  /* R44 — на узком экране полосы-резерва больше нет: контент идёт во всю ширину
+     экрана, а Вася крупный и висит НАД ним. Пустые углы для его парковки даёт
+     сама вёрстка: справа вверху (над заголовком, рядом с кикером) и слева внизу
+     (между кнопками контактов и подвалом). Координаты считает mobileSlot(). */
   @media (max-width:819px){
-    /* полоса Васи шире прежней (было 20vw ≈ 76px) — на 375px спрайт вырастает
-       с 76 до ~94px и перестаёт быть мелким, оставаясь вне текстовой колонки */
-    .slab > .wrap{padding-right:clamp(92px,25vw,112px);}
-    #manifest > .wrap, #cases > .wrap, #about > .wrap, #contact > .wrap{
-      padding-right:24px;padding-left:clamp(92px,25vw,112px);
-    }
-    /* колонка стала уже — кегль заголовка едет за ней, иначе «ДИНОЗАВРЫ»
-       вылезает буквами в полосу Васи (рамка блока при этом остаётся на месте) */
+    /* кикер занимал всю ширину и съедал верхний правый квадрат — сжимаем его в
+       компактный бейдж, тогда угол освобождается под спрайт (R44) */
+    .hero .kicker{max-width:200px;}
+    /* кегль заголовка ниже базового: длинная строка «ДИНОЗАВРЫ ВЫМЕРЛИ.» иначе
+       достаёт до правого края и лезет буквами под спрайт */
     .hero h1{font-size:clamp(38px,10.9vw,46px);line-height:1.06;text-shadow:4px 4px 0 var(--pink);}
     /* кнопки первого экрана свёрстаны справа — левый нижний угол остаётся Васе */
     .cta-row{flex-direction:column;align-items:flex-end;width:fit-content;margin-left:auto;}
@@ -119,8 +115,6 @@
        угол не освобождается — разрешаем перенос и держим кнопку компактной */
     .cta-row .btn{white-space:normal;max-width:140px;text-align:center;line-height:1.15;
       font-size:14px;padding:12px 18px;}
-    /* в конце страницы Вася стоит слева внизу — подвал уступает ему тот же угол */
-    body footer{padding-left:clamp(110px,30vw,130px);} /* body — чтобы перебить footer{} ниже по файлу */
   }
   .btn{display:inline-block;padding:14px 28px;text-decoration:none;font-weight:800;font-size:15px;
     border:3px solid var(--ink);text-transform:uppercase;letter-spacing:.3px;
@@ -218,6 +212,32 @@
   .demo-box{padding:24px;box-shadow:6px 6px 0 var(--pink);}
   .demo-box h3{font-family:var(--display);font-size:23px;margin-bottom:6px;font-weight:700;text-transform:uppercase;line-height:1.05;}
   .demo-box .hint{color:var(--text);opacity:.7;font-size:13px;margin-bottom:16px;}
+
+  /* R40 — сцена «один виджет за раз».
+     Высоту .demo-stage считает JS (пять отрезков + экран под закреплённое окно).
+     Все пять виджетов лежат в ОДНОЙ ячейке грида друг на друге; видимым и
+     кликабельным JS делает ровно один. */
+  .demo-stage{position:relative;}
+  .demo-viewport{position:sticky;top:0;height:100vh;box-sizing:border-box;
+    padding:78px 0 24px;display:grid;align-items:center;pointer-events:none;}
+  .demo-viewport > .demo-box{grid-area:1/1;margin:0;transform-origin:50% 50%;
+    will-change:transform;visibility:hidden;}
+  .demo-viewport > .demo-box.is-live{visibility:visible;}
+  /* кликабелен только на плато — на выезде и в полёте виджет не ловит нажатия */
+  .demo-viewport > .demo-box.is-plateau{pointer-events:auto;}
+  /* секция клипует содержимое (закруглённые углы + пятно), но `overflow:hidden`
+     сделал бы её скролл-контейнером и убил `sticky`. `clip` клипует так же,
+     но скролл-контейнер не создаёт. */
+  #demo.slab{overflow:clip;}
+
+  /* Упрощение (R26/A06): виджеты идут один за другим обычным потоком.
+     Ничего не летает, но пузо всё равно растёт — этим занимается demoStage. */
+  @media (max-width:819px), (prefers-reduced-motion: reduce){
+    .demo-stage{height:auto !important;}
+    .demo-viewport{position:static;height:auto;display:block;padding:0;pointer-events:auto;}
+    .demo-viewport > .demo-box{visibility:visible;transform:none !important;
+      opacity:1 !important;margin-bottom:26px;}
+  }
 
   /* chat widget */
   .chat-log{height:260px;overflow-y:auto;background:var(--bg);border:2px solid var(--ink);padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;}
@@ -363,7 +383,14 @@
     <p class="lead">Каждая кнопка ниже дёргает настоящий n8n на моём сервере.
     Отправьте заявку — получите результат за секунды. А динозавр её сожрёт.</p>
 
-    <div class="demo-grid">
+    <!-- R40 — сцена «один виджет за раз»: высокий блок с закреплённым окном.
+         Прокрутка внутри режется на пять отрезков, каждый отрезок = выезд снизу
+         вверх → длинное плато (здесь щупают форму) → полёт в пасть. Раскладку
+         ведёт модуль demoStage внизу файла; порядок виджетов здесь = порядок
+         поедания. Ниже 820px и при reduced-motion блок разворачивается в
+         обычный поток (см. медиазапрос в стилях). -->
+    <div class="demo-stage" id="demoStage">
+     <div class="demo-viewport">
       <div class="demo-box panel">
         <h3>🧠 AI-ассистент по базе знаний</h3>
         <p class="hint">База знает 5 тем: оплата, доставка, возврат, размеры, трек-номер.
@@ -440,9 +467,8 @@
         </div>
         <div class="order-result" id="bkResult" style="display:none;"></div>
       </div>
-    </div>
 
-    <div class="demo-box panel" style="margin-top:24px;">
+      <div class="demo-box panel">
       <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
         <h3>📊 Живой дашборд</h3>
         <span class="hint" id="statsUpdated" style="margin:0;"></span>
@@ -461,6 +487,8 @@
         </div>
         <div id="statBars"></div>
       </div>
+      </div>
+     </div>
     </div>
   </div>
 </section>
@@ -816,6 +844,7 @@ const dino = (() => {
   // зеркало только на время цикла ходьбы влево.
   let mirrored = true;
   let prevPose = null;
+  let stuffed = false; // R20 — финальная поза защёлкивается и не откатывается
   let walkRAF = null;
   let walkFrame = 1;
 
@@ -839,6 +868,10 @@ const dino = (() => {
   }
 
   function setPose(name) {
+    // R20 — «разъетый в хлам» финальная и необратимая: после пятого глотка
+    // смена зоны при прокрутке (pointing/closed) больше не сбрасывает позу
+    if (name === 'stuffed') stuffed = true;
+    else if (stuffed) return;
     if (name === prevPose) return;
     if (name === 'walk') {
       mirrored = false; applyMirror(); runWalk();
@@ -979,7 +1012,13 @@ const scrollstage = (() => {
   function onScroll() {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => { compute(); ticking = false; });
+    // в скрытой/фоновой вкладке requestAnimationFrame не вызывается вообще —
+    // защёлка ticking осталась бы поднятой навсегда, и прокрутка переставала бы
+    // двигать сцену (демо-виджеты замирают, хотя demoStage.update исправен)
+    if (document.hidden) { ticking = false; compute(); return; }
+    // try/finally: если compute однажды бросит исключение, защёлка обязана
+    // сняться — иначе один сбой навсегда отключает реакцию на прокрутку
+    requestAnimationFrame(() => { try { compute(); } finally { ticking = false; } });
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
@@ -1054,29 +1093,72 @@ function mobileSeam() {
   return { mid: (top + bottom) / 2, h: Math.max(0, bottom - top) };
 }
 
-// R42 — на узком экране Вася едет по диагонали: правый верх → левый низ.
-// Сверху страницы текст уступает ему полосу справа, снизу — слева, а сторону он
-// меняет ровно на шве между секциями, пробегая по нему налево. Никакой покадровой
-// ходьбы и никаких полётов — только transform (R26).
+// R44 — финиш: полоса без единой буквы между последней кнопкой контактов и
+// строкой подвала. Возвращает, где её середина окажется на экране, когда
+// страница домотана до конца — эта точка и есть парковка в левом нижнем углу.
+function mobileFootY(vh) {
+  const btns = document.querySelectorAll('#contact .btn');
+  const last = btns[btns.length - 1], f = document.querySelector('footer');
+  if (!last || !f) return vh * 0.78;
+  const top = last.getBoundingClientRect().bottom + window.scrollY;
+  const bottom = f.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(f).paddingTop);
+  const maxScroll = document.documentElement.scrollHeight - vh;
+  return (top + bottom) / 2 - maxScroll;
+}
+
+// R42/R44 — на узком экране Вася едет по диагонали: правый верх → левый низ.
+// Полосы-резерва в вёрстке больше нет (контент во всю ширину), поэтому углы
+// считаются не от текстовой колонки, а от края экрана. Сторону он меняет на шве
+// между секциями, пробегая по нему налево. Ходьбы и полётов нет — только
+// transform (R26). Пересечение с текстом на проезде допустимо: правило
+// «не наезжать на буквы» действует в двух парковках — старт и финиш.
+//
+// Спрайт занимает не весь холст 360×360, вокруг него прозрачные поля. Чтобы
+// «целиком виден» и «в углу» считались по самому Васе, а не по пустоте, доли
+// непрозрачной области вынесены в SPRITE (измерено по альфа-каналу ассетов).
+const SPRITE = { l: 0.125, r: 0.912, t: 0.164, b: 0.951 };
+// строки текста элемента, а не его рамка: у кикера рамка — чёрная плашка (её
+// перекрывать можно, это фон), у h1 рамка ниже первой строки из-за интерлиньяжа
+function textRects(sel) {
+  const el = document.querySelector(sel);
+  if (!el) return [];
+  const r = document.createRange(); r.selectNodeContents(el);
+  return Array.from(r.getClientRects()).filter(x => x.width > 1 && x.height > 1);
+}
+
 function mobileSlot(vh) {
-  const R = dinoStrip('right', '.hero > .wrap'), L = dinoStrip('left', '#cases > .wrap');
-  const seam = mobileSeam();
-  const sc = Math.min(dinoFit(R, 0, 1), dinoFit(L, 0, 1), (seam.h - 12) / DINO_BOX);
-  const h = DINO_BOX * sc, s = window.scrollY;
+  const vw = window.innerWidth, pad = 8;
+  // R44 — «в разы больше»: на 375px это 180px против прежних 94. Верхняя граница
+  // — свободный угол справа от кикера, на совсем узких экранах спрайт ужимается
+  const kick = textRects('.hero .kicker');
+  const kickR = kick.length ? Math.max(...kick.map(x => x.right)) : 0;
+  const wMax = (vw - pad - kickR - 10) / (SPRITE.r - SPRITE.l);
   // стартовая точка — под шапкой: она sticky и на узком экране переносится в две
-  // строки, поэтому высоту меряем по факту, а не константой (иначе верх спрайта
-  // уезжал под чёрную плашку и Вася был виден наполовину)
+  // строки, поэтому высоту меряем по факту, а не константой
   const navH = document.querySelector('header.nav').getBoundingClientRect().height;
-  const y0 = Math.max(vh * 0.16, navH + h / 2 + 12), ySeam = vh * 0.78, y1 = vh - h * 0.60;
+  // …и над заголовком: снизу угол ограничен первой строкой h1
+  const h1 = textRects('.hero h1');
+  const h1Top = h1.length ? Math.min(...h1.map(x => x.top)) + window.scrollY : Infinity;
+  const hMax = (h1Top - 6 - navH - pad) / (SPRITE.b - SPRITE.t);
+  const w = Math.max(120, Math.min(vw * 0.48, 190, wMax, hMax));
+  const sc = w / DINO_BOX;
+  const xR = vw - pad - (SPRITE.r - 0.5) * w;   // правый верх — пустой угол над h1
+  const xL = pad + (0.5 - SPRITE.l) * w;        // левый низ — угол под кнопками
+  const y0 = navH + pad + (0.5 - SPRITE.t) * w;
+  // финиш — центр спрайта в середине полосы «кнопки → подвал», но не за краем экрана
+  const y1 = Math.min(mobileFootY(vh) - ((SPRITE.t + SPRITE.b) / 2 - 0.5) * w,
+                      vh - pad - (SPRITE.b - 0.5) * w);
+  const ySeam = vh * 0.78, s = window.scrollY;
+  const seam = mobileSeam();
   const c0 = Math.max(1, seam.mid - ySeam); // прокрутка, на которой Вася доехал до шва
   const c1 = c0 + 220;                      // перебежка по шву
-  if (s <= c0) return { x: stripMid(R), y: y0 + (ySeam - y0) * (s / c0), scale: sc, rot: 0 };
+  if (s <= c0) return { x: xR, y: y0 + (ySeam - y0) * (s / c0), scale: sc, rot: 0 };
   if (s <= c1) { // держимся шва (он уезжает вверх вместе с контентом) и меняем сторону
     const p = (s - c0) / (c1 - c0);
-    return { x: stripMid(R) + (stripMid(L) - stripMid(R)) * p, y: seam.mid - s, scale: sc, rot: 0 };
+    return { x: xR + (xL - xR) * p, y: seam.mid - s, scale: sc, rot: 0 };
   }
   const yc = seam.mid - c1;
-  return { x: stripMid(L), y: yc + (y1 - yc) * Math.min(1, (s - c1) / (vh * 0.5)), scale: sc, rot: 0 };
+  return { x: xL, y: yc + (y1 - yc) * Math.min(1, (s - c1) / (vh * 0.5)), scale: sc, rot: 0 };
 }
 
 // куда Вася встаёт в каждой зоне. x всегда центр свободной полосы — по
@@ -1143,19 +1225,119 @@ function initDino() {
         place(s.x, s.y, s.scale, s.rot, zoneChanged && !simple); // ресайз — мгновенно, смена зоны — с проездом
       }
     }
-    // пятый глоток — живой дашборд, съедается прокруткой, у него нет формы —
-    // работает всегда, в т.ч. на мобильном, где Вася не переезжает по секциям
-    const dashboardEl = document.getElementById('statsBox').closest('.demo-box');
-    const dashRect = dashboardEl.getBoundingClientRect();
-    if (dashRect.top < vh && dashRect.bottom <= vh) feast.feed(dashboardEl);
+    // R40 — сцена демо: раскладка пяти виджетов и все пять глотков идут отсюда.
+    // Виджет улетает от прокрутки, а не от отправки формы: даже если человек
+    // ничего не нажал и просто пролистал мимо — он всё равно съеден.
+    demoStage.update(vh);
   });
 }
+
+// ---------- demoStage: сцена демо — один виджет за раз (R40) ----------
+// Прокрутка внутри блока режется на пять равных отрезков, отрезок = один виджет:
+//   [0 .. ENTER)  выезжает снизу вверх в центр экрана
+//   [ENTER .. EXIT) стоит неподвижно и кликабельно — здесь человек щупает демо
+//   [EXIT .. 1]   уменьшается и по диагонали улетает Васе в пасть
+// Плато — две трети отрезка (≈1,3 экрана прокрутки): ответ n8n идёт секунды,
+// и виджет не должен улететь из-под пальцев. Это главный риск таска.
+// Поедание не переписывается: на середине полёта дёргается feast.feed() из 03.
+// Режим сцены включается ровно тем же условием, что и стили: медиазапрос, а не
+// innerWidth. Иначе на системах с «классической» полосой прокрутки CSS и JS
+// расходятся на её ширину и раскладка ломается на пограничных размерах окна.
+const stageMQ = window.matchMedia('(min-width:820px)');
+function stageMode() { return stageMQ.matches && !reducedMotionMQ.matches; }
+
+const demoStage = (() => {
+  const stage = document.getElementById('demoStage');
+  const vp = stage.querySelector('.demo-viewport');
+  const boxes = Array.from(vp.children).filter(el => el.classList.contains('demo-box'));
+  const SEG = 2.0;      // длина отрезка одного виджета в экранах
+  const ENTER = 0.17;   // конец выезда
+  const EXIT = 0.83;    // старт полёта (плато = 66% отрезка)
+  const FEED_AT = 0.4;  // доля полёта, на которой Вася раскрывает пасть
+  let staged = false;
+
+  function clear() {
+    boxes.forEach(b => {
+      b.classList.remove('is-live', 'is-plateau');
+      b.style.transform = ''; b.style.opacity = '';
+    });
+  }
+
+  // упрощение: обычный поток, но пузо всё равно растёт — виджет считается
+  // съеденным, когда ушёл за верх экрана
+  function updateSimple(vh) {
+    boxes.forEach(b => { if (b.getBoundingClientRect().bottom <= vh * 0.35) feast.feed(b); });
+  }
+
+  function update(vh) {
+    if (!stageMode()) {
+      if (staged) { staged = false; stage.style.height = ''; clear(); }
+      updateSimple(vh);
+      return;
+    }
+    const seg = SEG * vh;
+    const wanted = Math.round(boxes.length * seg + vh);
+    if (!staged || Math.abs(stage.offsetHeight - wanted) > 2) {
+      staged = true; stage.style.height = wanted + 'px';
+    }
+    const vpr = vp.getBoundingClientRect();
+    const passed = -stage.getBoundingClientRect().top; // прокручено внутрь блока
+    const wr = document.getElementById('dino-wrap').getBoundingClientRect();
+
+    boxes.forEach((b, i) => {
+      const t = (passed - i * seg) / seg;
+      if (t < 0 || t >= 1) { // вне своего отрезка — не существует для экрана
+        b.classList.remove('is-live', 'is-plateau');
+        b.style.opacity = '0';
+        // отрезок уже позади — виджет съеден в любом случае: рывок прокрутки,
+        // переход по якорю или загрузка страницы снизу не должны его пропустить
+        if (t >= 1) feast.feed(b);
+        return;
+      }
+      // размеры и покойный центр берём из вёрстки (offset*), а не из
+      // getBoundingClientRect: тот уже посчитан с нашим же transform
+      const fit = Math.min(1, (vh - 118) / b.offsetHeight);
+      const cx = vpr.left + b.offsetLeft + b.offsetWidth / 2;
+      const cy = vpr.top + b.offsetTop + b.offsetHeight / 2;
+      let x = 0, y = 0, s = fit, rot = 0, op = 1, plateau = false;
+
+      if (t < ENTER) {                       // 1. выезд снизу вверх
+        const e = 1 - Math.pow(1 - t / ENTER, 3);
+        y = (1 - e) * (vh * 0.9);
+        op = Math.min(1, e * 1.8);
+      } else if (t < EXIT) {                 // 2. плато
+        plateau = true;
+      } else {                               // 3. полёт в пасть
+        const e = (t - EXIT) / (1 - EXIT);
+        x = (wr.left + wr.width * 0.50 - cx) * e;
+        y = (wr.top + wr.height * 0.40 - cy) * e;
+        s = fit * (1 - 0.88 * e);
+        rot = -30 * e;
+        op = e < 0.72 ? 1 : Math.max(0, 1 - (e - 0.72) / 0.28);
+        if (e >= FEED_AT) feast.feed(b);     // раскадровка глотка — из таска 03
+      }
+      b.classList.add('is-live');
+      b.classList.toggle('is-plateau', plateau);
+      b.style.opacity = String(op);
+      b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
+    });
+  }
+
+  // переключение reduce-motion не вызывает resize, а стили меняются мгновенно —
+  // пересчитываем сами, иначе от сцены остаётся пустая высота в inline-стиле
+  reducedMotionMQ.addEventListener('change', () => window.dispatchEvent(new Event('resize')));
+
+  return { update, boxes };
+})();
 
 // ---------- реакция на успешную отправку живых демо (сами функции не трогаем) ----------
 function watchResultPanel(resultId) {
   const el = document.getElementById(resultId);
   const widget = el.closest('.demo-box');
   new MutationObserver(() => {
+    // R40 — в режиме сцены глотком управляет прокрутка, а не отправка формы:
+    // иначе виджет съедался бы прямо под руками, пока человек читает ответ.
+    if (stageMode()) return;
     if (el.style.display === 'block' && !el.textContent.trim().startsWith('⚠️')) feast.feed(widget);
   }).observe(el, { attributes: true, attributeFilter: ['style'] });
 }
@@ -1164,6 +1346,7 @@ function watchChat() {
   const chatLogEl = document.getElementById('chatLog');
   const widget = chatLogEl.closest('.demo-box');
   new MutationObserver(muts => {
+    if (stageMode()) return; // R40 — см. watchResultPanel
     muts.forEach(m => m.addedNodes.forEach(node => {
       if (node.nodeType === 1 && node.classList.contains('bot') && !node.classList.contains('pending')
         && !node.textContent.trim().startsWith('⚠️')) feast.feed(widget);
