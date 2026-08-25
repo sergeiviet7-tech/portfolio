@@ -1290,6 +1290,22 @@ function textRects(sel) {
   return Array.from(r.getClientRects()).filter(x => x.width > 1 && x.height > 1);
 }
 
+// середина блока кнопок первого экрана, в координатах ЭКРАНА при scrollY = 0.
+// Считается один раз и переснимается только на resize — см. комментарий в
+// mobileSlot про телепорт
+let ctaMidCache = null;
+function ctaMidY(vh) {
+  if (ctaMidCache == null) {
+    const cta = document.querySelector('.hero .cta-row');
+    if (cta) {
+      const r = cta.getBoundingClientRect();
+      if (r.height) ctaMidCache = r.top + window.scrollY + r.height / 2;
+    }
+  }
+  return ctaMidCache == null ? vh * 0.78 : ctaMidCache;
+}
+window.addEventListener('resize', () => { ctaMidCache = null; });
+
 function mobileSlot(zone, vh) {
   const vw = window.innerWidth, pad = 8;
   // R44 — «в разы больше»: на первом экране размер ограничивает только свободный
@@ -1318,10 +1334,11 @@ function mobileSlot(zone, vh) {
   // они прижаты вправо (R43), и под Васю там оставлено место. Прижатие к самому
   // низу экрана роняло его ниже кнопок: снизу он налезал на следующую секцию,
   // а место рядом с кнопками простаивало
-  // ВАЖНО: высота фиксированная, доля экрана. Привязка к getBoundingClientRect()
-  // кнопок ломала анимацию: их положение меняется на каждом пикселе прокрутки,
-  // из-за чего переезд перезапускался каждый кадр и выглядел телепортом
-  const yLow = Math.min(vh - pad - (SPRITE.b - 0.5) * w, vh * 0.72);
+  // Нижняя парковка — напротив кнопок первого экрана, в пустом месте слева
+  // от них. Позиция кнопок берётся ОТНОСИТЕЛЬНО ДОКУМЕНТА и кешируется: если
+  // читать getBoundingClientRect() на каждом кадре, цель уезжает вместе с
+  // прокруткой, переезд перезапускается каждый кадр и выглядит телепортом
+  const yLow = Math.min(vh - pad - (SPRITE.b - 0.5) * w, ctaMidY(vh));
   return { x: pad + (0.5 - SPRITE.l) * w,
            y: zone === 'idle' ? yLow                               // левый низ
                               : navH + pad + (0.5 - SPRITE.t) * w, // левый верх
