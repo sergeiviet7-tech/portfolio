@@ -250,8 +250,11 @@
   @media (max-width:819px), (prefers-reduced-motion: reduce){
     .demo-stage{height:auto !important;}
     .demo-viewport{position:static;height:auto;display:block;padding:0;pointer-events:auto;}
-    .demo-viewport > .demo-box{visibility:visible;transform:none !important;
-      opacity:1 !important;margin-bottom:26px;}
+    /* :not(.is-eaten) обязателен — без него `!important` тут перебивал
+       схлопывание съеденной карточки, и она оставалась на месте (R55) */
+    .demo-viewport > .demo-box:not(.is-eaten){visibility:visible;
+      transform:none !important;opacity:1 !important;margin-bottom:26px;}
+    .demo-viewport > .demo-box.is-eaten{visibility:visible;margin-bottom:26px;}
   }
 
   /* ---------- R61: геометрический фон (демо и контакты) ----------
@@ -1073,7 +1076,10 @@ const feast = (() => {
       const rot = 220*e;
       card.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${scale}) rotate(${rot}deg)`;
       card.style.zIndex = e > 0.9 ? '1' : '3'; // прячется под персонажа только на входе в пасть
-      dino.openMouth(Math.min(1, e*2));
+      // пасть распахивается сразу, как карточка тронулась, а не к середине пути:
+      // так он «ждёт» её с открытым ртом, а не разевает в последний момент.
+      // Закрывается уже после того, как карточка вошла — см. задержку в feed()
+      dino.openMouth(Math.min(1, e*6));
       // R64 — Вася подрастает по мере подлёта карточки, заметно, а не на 200мс
       if (e > 0.45) {
         const g = (e - 0.45) / 0.55; // 0 → 1 на последней половине полёта
@@ -1154,7 +1160,7 @@ const feast = (() => {
           setTimeout(() => {
             dino.openMouth(0);
             chompThenOvershoot(() => { spawnLump(); finish(); }, base);
-          }, 140);
+          }, 220);
         }, lift);
       }, 160);
     });
