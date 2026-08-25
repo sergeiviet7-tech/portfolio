@@ -182,7 +182,10 @@
   /* лаймовая плашка — цвет как фон, чёрный как текст */
   .note{padding:20px 24px;font-size:15px;background:var(--lime);color:var(--ink);font-weight:600;
     margin:0 0 48px;max-width:760px;text-align:left;box-shadow:6px 6px 0 var(--ink);}
-  .note b{background:var(--yellow);border:2px solid var(--ink);padding:1px 8px;color:var(--ink);}
+  /* R47 — выделенная плашка «обслуживание от 3 000 ₽/мес» цельная: на широком
+     экране строка помещалась целиком, но перенос рвал её пополам вместе с рамкой */
+  .note b{background:var(--yellow);border:2px solid var(--ink);padding:1px 8px;color:var(--ink);
+    white-space:nowrap;}
 
   /* ---------- manifest (новый блок) ---------- */
   .manifest{padding:clamp(28px,4vw,52px);max-width:820px;margin:0;text-align:left;
@@ -218,8 +221,10 @@
      Все пять виджетов лежат в ОДНОЙ ячейке грида друг на друге; видимым и
      кликабельным JS делает ровно один. */
   .demo-stage{position:relative;}
+  /* R48 — верхнее поле окна ужато с 78px: карточка встаёт выше и попадает
+     в кадр вместе с заголовком секции, а не через экран прокрутки */
   .demo-viewport{position:sticky;top:0;height:100vh;box-sizing:border-box;
-    padding:78px 0 24px;display:grid;align-items:center;pointer-events:none;}
+    padding:58px 0 24px;display:grid;align-items:center;pointer-events:none;}
   .demo-viewport > .demo-box{grid-area:1/1;margin:0;transform-origin:50% 50%;
     will-change:transform;visibility:hidden;}
   .demo-viewport > .demo-box.is-live{visibility:visible;}
@@ -238,6 +243,45 @@
     .demo-viewport > .demo-box{visibility:visible;transform:none !important;
       opacity:1 !important;margin-bottom:26px;}
   }
+
+  /* ---------- R61: геометрический фон (демо и контакты) ----------
+     Секции с одной карточкой посередине читались пустыми. Здесь чистый CSS:
+     квадраты, ромбы, кольца, треугольники и полосы палитры с чёрной обводкой
+     в духе R24. Слой не ловит клики и лежит ПОД текстовой колонкой (.wrap
+     имеет z-index:2), поэтому карточку он не перекрывает и не мешает читать.
+     Параллакс: JS пишет в слой --par (пиксели), у каждой фигуры свой --k. */
+  .deco{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+  .deco i{position:absolute;display:block;background:var(--c,transparent);
+    border:4px solid var(--ink);box-sizing:border-box;
+    transform:translate3d(0,calc(var(--par,0px) * var(--k,1)),0) rotate(var(--r,0deg));}
+  .deco i.cir{border-radius:50%;}
+  .deco i.ring{background:transparent;border-width:10px;border-radius:50%;}
+  .deco i.bar{border-width:3px;}
+  .deco i.tri{border:0;background:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%);}
+  .deco i.tri::after{content:'';position:absolute;inset:22% 14% 11%;
+    background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%);}
+  /* при выключенной анимации фигуры просто стоят */
+  @media (prefers-reduced-motion: reduce){ .deco i{transform:rotate(var(--r,0deg));} }
+  /* Ниже 820px сцены нет, текст идёт во всю ширину и фигуры оказались бы прямо
+     под буквами — там фон остаётся чистым (жалоба R61 была про широкий экран) */
+  @media (max-width:819px){ .deco{display:none;} }
+
+  /* ---------- R62: блок контактов ----------
+     Был белой плашкой с двумя кнопками в пустоте — на жёлтом фоне читался как
+     дырка. Теперь чёрная панель во всю колонку: слева кнопки, справа Вася. */
+  /* цвет текста задан явно: --text на жёлтой плашке чёрный, и наследование
+     сделало бы буквы невидимыми на чёрной панели */
+  .contact-box{background:var(--bg);color:#EAFFD0;max-width:860px;
+    display:flex;align-items:center;justify-content:space-between;gap:clamp(20px,3vw,44px);}
+  .contact-box .btn{margin:8px 8px 8px 0;}
+  /* подводка секции переехала внутрь панели — текст тот же, но теперь он
+     заполняет плашку, а не висит над пустым прямоугольником */
+  .contact-box .lead{color:#EAFFD0;opacity:.92;margin:0 0 18px;max-width:none;}
+  .contact-dino{width:clamp(140px,17vw,220px);height:auto;flex:none;
+    filter:drop-shadow(6px 7px 0 var(--ink));}
+  /* R44 — ниже 820px спрайт Васи паркуется как раз между последней кнопкой и
+     подвалом: картинка в блоке заняла бы его угол, поэтому её здесь нет */
+  @media (max-width:819px){ .contact-dino{display:none;} }
 
   /* chat widget */
   .chat-log{height:260px;overflow-y:auto;background:var(--bg);border:2px solid var(--ink);padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px;}
@@ -274,6 +318,42 @@
   .real-msg{background:var(--bg);border:2px solid var(--ink);padding:12px 14px;font-size:13.5px;white-space:pre-line;margin:10px 0 4px;color:var(--text);}
   .real-msg-label{font-size:11px;color:var(--yellow);margin-bottom:4px;font-weight:700;}
   .flow-caption{font-size:12.5px;color:var(--text);opacity:.7;margin-top:8px;}
+
+  /* ---------- R46: широкий экран — плотнее и крупнее ----------
+     На 1280+ прежняя раскладка оставляла пустыми и левую полосу (Вася упирался
+     в потолок масштаба 1.0), и края экрана (колонка стояла 1080–1240px).
+     Здесь колонка шире, полоса Васи шире (её ширину JS читает с padding-left —
+     спрайт растёт вместе с ней), воздуха между блоками меньше, кегль и иконки
+     карточек крупнее. Тексты не меняются. */
+  @media (min-width:1280px){
+    .slab > .wrap{max-width:1560px;padding-left:clamp(420px,33vw,620px);padding-right:40px;}
+    section.slab{padding:clamp(52px,5vw,80px) 0 clamp(54px,5.2vw,84px);}
+    section h2{font-size:clamp(38px,8vw,112px);}
+    section .lead{font-size:21px;max-width:840px;margin:20px 0 36px;}
+    .hero p{max-width:840px;font-size:22px;margin-bottom:38px;}
+    .grid3{gap:30px;}
+    .service{padding:34px;}
+    .service .emoji{font-size:60px;margin-bottom:14px;}
+    .service h3{font-size:31px;margin-bottom:12px;}
+    .service p{font-size:16.5px;}
+    .service .price{font-size:17px;padding:6px 18px;margin-top:20px;}
+    .note{max-width:none;font-size:17px;padding:22px 28px;}
+    .case{padding:34px;margin-bottom:24px;}
+    .case h3{font-size:30px;}
+    .case p{font-size:16px;}
+    .case .stat{font-size:15px;}
+    .case .stat b{font-size:18px;}
+    /* R48 — подводка сцены короче: чем меньше воздуха до первой карточки,
+       тем раньше она видна целиком */
+    #demo .lead{margin:16px 0 18px;}
+    .demo-box{padding:32px;}
+    .demo-box h3{font-size:28px;}
+    .demo-box .hint{font-size:15px;}
+    .manifest{max-width:1000px;}
+    .manifest p{font-size:17px;}
+    .about{max-width:920px;}
+    .contact-box{max-width:920px;}
+  }
 
   /* ---------- уважение к prefers-reduced-motion ---------- */
   @media (prefers-reduced-motion: reduce){
@@ -378,6 +458,27 @@
 </section>
 
 <section id="demo" class="slab slab--black">
+  <!-- R61 — фон сцены: пока Вася жрёт, на экране одна карточка посередине и
+       чёрная пустота вокруг. Фигуры распределены по всей высоте секции, чтобы
+       на каждом экране прокрутки в кадр попадало несколько. Слой под колонкой
+       (.wrap z-index:2), кликов не ловит. Параллакс — --par из JS. -->
+  <div class="deco" aria-hidden="true">
+    <i class="sq"   style="--c:var(--lime);--k:1.1;--r:-12deg;left:3%;top:3%;width:98px;height:98px;"></i>
+    <i class="ring" style="--k:.5;right:3%;top:5%;width:170px;height:170px;border-color:var(--pink);"></i>
+    <i class="bar"  style="--c:var(--yellow);--k:1.8;--r:-7deg;left:-3%;top:12%;width:230px;height:24px;"></i>
+    <i class="tri"  style="--c:var(--pink);--k:.7;--r:9deg;left:12%;top:19%;width:126px;height:108px;"></i>
+    <i class="cir"  style="--c:var(--yellow);--k:1.5;right:1%;top:24%;width:78px;height:78px;"></i>
+    <i class="sq"   style="--c:var(--pink);--k:.9;--r:32deg;left:5%;top:31%;width:86px;height:86px;"></i>
+    <i class="ring" style="--k:1.7;left:16%;top:39%;width:120px;height:120px;border-color:var(--lime);"></i>
+    <i class="bar"  style="--c:var(--lime);--k:.6;--r:8deg;right:-2%;top:45%;width:210px;height:22px;"></i>
+    <i class="cir"  style="--c:var(--pink);--k:1.3;left:2%;top:52%;width:104px;height:104px;"></i>
+    <i class="tri"  style="--c:var(--yellow);--k:1.9;--r:-14deg;left:14%;top:59%;width:110px;height:96px;"></i>
+    <i class="sq"   style="--c:var(--lime);--k:.8;--r:18deg;right:2%;top:65%;width:92px;height:92px;"></i>
+    <i class="ring" style="--k:1.4;left:6%;top:72%;width:146px;height:146px;border-color:var(--yellow);"></i>
+    <i class="bar"  style="--c:var(--pink);--k:1;--r:-6deg;left:-2%;top:81%;width:240px;height:26px;"></i>
+    <i class="cir"  style="--c:var(--lime);--k:2.1;right:4%;top:86%;width:88px;height:88px;"></i>
+    <i class="sq"   style="--c:var(--yellow);--k:.55;--r:-24deg;left:11%;top:92%;width:96px;height:96px;"></i>
+  </div>
   <div class="wrap">
     <h2>У Васи жор<span class="bar"></span></h2>
     <p class="lead">Каждая кнопка ниже дёргает настоящий n8n на моём сервере.
@@ -613,12 +714,23 @@
 </div>
 
 <section id="contact" class="slab slab--yellow">
+  <!-- R61/R62 — фигуры фона: секция была почти пустой -->
+  <div class="deco" aria-hidden="true">
+    <i class="sq"   style="--c:var(--lime);--k:1.2;--r:-14deg;left:2%;top:14%;width:104px;height:104px;"></i>
+    <i class="ring" style="--k:.6;--r:0deg;right:4%;top:8%;width:150px;height:150px;border-color:var(--ink);"></i>
+    <i class="tri"  style="--c:var(--pink);--k:1.6;--r:12deg;right:12%;bottom:8%;width:118px;height:100px;"></i>
+    <i class="bar"  style="--c:var(--lime);--k:.4;--r:-8deg;left:-2%;bottom:16%;width:220px;height:26px;"></i>
+    <i class="cir"  style="--c:var(--pink);--k:2;--r:0deg;left:16%;bottom:-4%;width:86px;height:86px;"></i>
+  </div>
   <div class="wrap">
     <h2>Накормить свой бизнес<span class="bar"></span></h2>
-    <p class="lead">Опишите задачу — отвечу и предложу решение. Если задача не моя, скажу прямо.</p>
     <div class="contact-box panel">
-      <a class="btn primary" href="https://t.me/cU_Ueta" target="_blank">Написать в Telegram</a>
-      <a class="btn ghost" href="mailto:sergeiviet7@gmail.com">Написать на почту</a>
+      <div>
+        <p class="lead">Опишите задачу — отвечу и предложу решение. Если задача не моя, скажу прямо.</p>
+        <a class="btn primary" href="https://t.me/cU_Ueta" target="_blank">Написать в Telegram</a>
+        <a class="btn ghost" href="mailto:sergeiviet7@gmail.com">Написать на почту</a>
+      </div>
+      <img class="contact-dino" src="dino/pointing.webp" alt="" aria-hidden="true" width="512" height="512" decoding="async">
     </div>
   </div>
 </section>
@@ -903,8 +1015,13 @@ const dino = (() => {
       `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${rot}deg) scaleX(var(--mirror))`;
   }
 
+  // R45 — вход начинается лицом ВЛЕВО, в сторону движения. Исходник смотрит
+  // влево, поэтому 'left' — это снятое зеркало. Разворот вправо делает сам
+  // setPose, когда ходьба кончилась.
+  function face(dir) { mirrored = dir !== 'left'; applyMirror(); }
+
   applyMirror();
-  return { setPose, setBelly, openMouth, moveTo };
+  return { setPose, setBelly, openMouth, moveTo, face };
 })();
 
 // ---------- feast: механика поедания — что летит, когда, в каком порядке ----------
@@ -1166,9 +1283,13 @@ function mobileSlot(vh) {
 function dinoSlot(zone, vh) {
   if (window.innerWidth < 820) return mobileSlot(vh);
   const s = dinoStrip('left', '.slab > .wrap');
-  if (zone === 'services') return { x: stripMid(s), y: vh * 0.52, scale: dinoFit(s, 0, 1), rot: 0 };
-  if (zone === 'demo') return { x: stripMid(s), y: vh * 0.34, scale: dinoFit(s, 8, 0.92), rot: 8 };
-  return { x: stripMid(s), y: vh * 0.44, scale: dinoFit(s, 0, 1), rot: 0 };
+  // R46 — на широком экране полоса шире холста 360px, и прежний потолок 1.0
+  // оставлял её наполовину пустой. Ширину по-прежнему решает полоса (dinoFit),
+  // потолок лишь перестаёт держать спрайт мелким.
+  const k = window.innerWidth >= 1280 ? 1.45 : 1;
+  if (zone === 'services') return { x: stripMid(s), y: vh * 0.52, scale: dinoFit(s, 0, k), rot: 0 };
+  if (zone === 'demo') return { x: stripMid(s), y: vh * 0.34, scale: dinoFit(s, 8, 0.92 * k), rot: 8 };
+  return { x: stripMid(s), y: vh * 0.44, scale: dinoFit(s, 0, k), rot: 0 };
 }
 
 // R09/R10/R11 — вход на первом экране: Вася появляется справа с закрытой пастью,
@@ -1180,6 +1301,7 @@ function playEntrance() {
   const s = dinoSlot('hero', vh);          // парковка слева — по факту вёрстки (таск 05)
   const half = DINO_BOX * s.scale / 2;
   const startX = vw - half - 12;           // правый край экрана, спрайт целиком виден
+  dino.face('left');                       // R45 — появляется уже мордой туда, куда пойдёт
   dino.setPose('closed');
   dinoAt = { x: startX, y: s.y, scale: s.scale, rot: 0 }; feast.setCurrent(dinoAt);
   dino.moveTo(startX, s.y, s.scale, 0);
@@ -1229,16 +1351,43 @@ function initDino() {
     // Виджет улетает от прокрутки, а не от отправки формы: даже если человек
     // ничего не нажал и просто пролистал мимо — он всё равно съеден.
     demoStage.update(vh);
+    deco.update(vh);
   });
 }
+
+// ---------- deco: параллакс фоновых фигур (R61) ----------
+// Слой .deco есть у секций демо и контактов. Каждой фигуре JS двигает только
+// одну переменную --par (пиксели), множитель --k у фигуры свой — из вёрстки.
+// При reduce-motion параллакс не считается вовсе: CSS в этом режиме игнорирует
+// translate, но и лишних записей в стиль тогда делать незачем.
+const deco = (() => {
+  const layers = Array.from(document.querySelectorAll('.deco'));
+  function update(vh) {
+    if (isSimpleMode()) return;
+    layers.forEach(l => {
+      const r = l.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > vh * 2) return; // далеко за кадром — не трогаем
+      // 0 в середине экрана, ±1 на краях — фигуры расходятся вверх и вниз
+      const k = ((vh / 2 - r.top) / (r.height + vh) - 0.5) * 2;
+      l.style.setProperty('--par', (k * 70).toFixed(1) + 'px');
+    });
+  }
+  return { update };
+})();
 
 // ---------- demoStage: сцена демо — один виджет за раз (R40) ----------
 // Прокрутка внутри блока режется на пять равных отрезков, отрезок = один виджет:
 //   [0 .. ENTER)  выезжает снизу вверх в центр экрана
 //   [ENTER .. EXIT) стоит неподвижно и кликабельно — здесь человек щупает демо
 //   [EXIT .. 1]   уменьшается и по диагонали улетает Васе в пасть
-// Плато — две трети отрезка (≈1,3 экрана прокрутки): ответ n8n идёт секунды,
-// и виджет не должен улететь из-под пальцев. Это главный риск таска.
+// R60 — отрезок 0,6 экрана (было 2,0 → 1,1). Мёртвых зон в сцене больше нет:
+// на плато карточка не замирает, а медленно ползёт вверх (DRIFT), так что любой
+// пиксель прокрутки что-то меняет. Плато ужалось до ~0,35 экрана, но ввод
+// принимается почти всё время видимости карточки (PLAT_IN/PLAT_OUT, R50).
+// R51 — хвоста после пятого глотка нет: последний отрезок длиннее на OUTRO,
+// и его полёт играет уже на выходе сцены — закреплённое окно в это время
+// отлипает и уезжает вверх, а снизу поднимается следующая секция. Пустого
+// экрана в конце остаётся TAIL, а не целый экран, как было.
 // Поедание не переписывается: на середине полёта дёргается feast.feed() из 03.
 // Режим сцены включается ровно тем же условием, что и стили: медиазапрос, а не
 // innerWidth. Иначе на системах с «классической» полосой прокрутки CSS и JS
@@ -1250,10 +1399,20 @@ const demoStage = (() => {
   const stage = document.getElementById('demoStage');
   const vp = stage.querySelector('.demo-viewport');
   const boxes = Array.from(vp.children).filter(el => el.classList.contains('demo-box'));
-  const SEG = 2.0;      // длина отрезка одного виджета в экранах
-  const ENTER = 0.17;   // конец выезда
-  const EXIT = 0.83;    // старт полёта (плато = 66% отрезка)
+  const SEG = 0.6;      // длина отрезка одного виджета в экранах (R60)
+  const ENTER = 0.20;   // конец выезда
+  const EXIT = 0.78;    // старт полёта (плато = 58% отрезка ≈ 0,35 экрана)
   const FEED_AT = 0.4;  // доля полёта, на которой Вася раскрывает пасть
+  // R50 — доли выезда и полёта, на которых карточка уже/ещё принимает ввод:
+  // визуально она на месте, а человек в этот момент уже целится в поле
+  const PLAT_IN = 0.35, PLAT_OUT = 0.3;
+  // R60 — плато не замирает: карточка проползает DRIFT пикселей вверх, поэтому
+  // прокрутка меняет картинку на всём отрезке, а не только на выезде и полёте
+  const DRIFT = 34;
+  // R51 — сколько экрана остаётся под сценой после финала (пустой хвост) и
+  // насколько длиннее из-за этого последний отрезок: его полёт обязан играть
+  // уже после того, как окно отлипло, иначе плато пятого виджета уедет вверх
+  const TAIL = 0.14, OUTRO = 1 - TAIL;
   let staged = false;
 
   function clear() {
@@ -1276,7 +1435,10 @@ const demoStage = (() => {
       return;
     }
     const seg = SEG * vh;
-    const wanted = Math.round(boxes.length * seg + vh);
+    const last = boxes.length - 1;
+    // последний отрезок = плато обычного + длинный выход; сумма и есть вся сцена
+    const lastLen = EXIT * seg + OUTRO * vh;
+    const wanted = Math.round(last * seg + lastLen + TAIL * vh);
     if (!staged || Math.abs(stage.offsetHeight - wanted) > 2) {
       staged = true; stage.style.height = wanted + 'px';
     }
@@ -1285,8 +1447,17 @@ const demoStage = (() => {
     const wr = document.getElementById('dino-wrap').getBoundingClientRect();
 
     boxes.forEach((b, i) => {
-      const t = (passed - i * seg) / seg;
-      if (t < 0 || t >= 1) { // вне своего отрезка — не существует для экрана
+      const len = i === last ? lastLen : seg;
+      // доли выезда/полёта пересчитаны на длину своего отрезка: у пятого он
+      // длиннее, но выезд и плато у него ровно такие же, как у остальных
+      const enterAt = i === last ? ENTER * seg / len : ENTER;
+      const exitAt = i === last ? EXIT * seg / len : EXIT;
+      const t = (passed - i * seg) / len;
+      // R48 — первая карточка не ждёт, пока сцена прилипнет к верху экрана:
+      // до начала своего отрезка она просто лежит в потоке сразу под заголовком
+      // и уже принимает ввод. Раньше здесь был экран пустоты.
+      const early = i === 0 && t < 0;
+      if (!early && (t < 0 || t >= 1)) { // вне своего отрезка — не существует для экрана
         b.classList.remove('is-live', 'is-plateau');
         b.style.opacity = '0';
         // отрезок уже позади — виджет съеден в любом случае: рывок прокрутки,
@@ -1301,19 +1472,33 @@ const demoStage = (() => {
       const cy = vpr.top + b.offsetTop + b.offsetHeight / 2;
       let x = 0, y = 0, s = fit, rot = 0, op = 1, plateau = false;
 
-      if (t < ENTER) {                       // 1. выезд снизу вверх
-        const e = 1 - Math.pow(1 - t / ENTER, 3);
-        y = (1 - e) * (vh * 0.9);
+      if (t < enterAt && i > 0) {            // 1. выезд снизу вверх
+        // R60 — стартует не из-за нижнего края, а с его кромки: иначе на стыке
+        // отрезков был провал в ~40px прокрутки, где предыдущая карточка уже
+        // погасла, а следующая ещё не показалась
+        const e = 1 - Math.pow(1 - t / enterAt, 3);
+        y = (1 - e) * (vh * 0.62) + DRIFT;
         op = Math.min(1, e * 1.8);
-      } else if (t < EXIT) {                 // 2. плато
+        plateau = t >= enterAt * PLAT_IN;    // R50 — ввод раньше конца выезда
+      } else if (t < exitAt) {               // 2. плато (первой выезжать неоткуда)
+        // R60 — не замирает: сползает с +DRIFT до -DRIFT за всё плато. У первой
+        // карточки плато начинается ещё до сцены, в потоке (R48), — сползание
+        // считаем с полуотрезка «до», чтобы к прилипанию она уже была на месте
+        const from = i === 0 ? -0.5 : enterAt;
+        const k = Math.max(0, Math.min(1, (t - from) / (exitAt - from)));
+        y = DRIFT * (1 - 2 * k);
         plateau = true;
       } else {                               // 3. полёт в пасть
-        const e = (t - EXIT) / (1 - EXIT);
+        // у пятого отрезок длинный (выход сцены), поэтому полёт по нему идёт
+        // быстрее: он должен кончиться раньше, чем доедет следующая секция
+        const raw = (t - exitAt) / (1 - exitAt);
+        const e = Math.min(1, raw * (i === last ? 1.6 : 1));
         x = (wr.left + wr.width * 0.50 - cx) * e;
-        y = (wr.top + wr.height * 0.40 - cy) * e;
+        y = (wr.top + wr.height * 0.40 - cy) * e - DRIFT * (1 - e);
         s = fit * (1 - 0.88 * e);
         rot = -30 * e;
         op = e < 0.72 ? 1 : Math.max(0, 1 - (e - 0.72) / 0.28);
+        plateau = e <= PLAT_OUT;             // R50 — ввод ещё ловится в начале полёта
         if (e >= FEED_AT) feast.feed(b);     // раскадровка глотка — из таска 03
       }
       b.classList.add('is-live');
