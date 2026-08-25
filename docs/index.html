@@ -1364,11 +1364,24 @@ function playEntrance() {
 
 function initDino() {
   const simple = isSimpleMode();
-  if (simple) { // R22.1 / R26/A06 — без выхода, сразу на месте
-    const s = dinoSlot('hero', window.innerHeight);
+  if (simple) { // R22.1 / R26/A06 — без покадровой ходьбы
+    const vh = window.innerHeight;
+    const s = dinoSlot('hero', vh);
     dino.setPose('closed');
     place(s.x, s.y, s.scale, s.rot, false);
     entranceDone = true;
+    // на телефоне вход тоже играется сам, без ожидания прокрутки — как на
+    // широком экране, где Вася приходит справа налево сразу после загрузки.
+    // Раньше он стоял в правом верхнем углу, пока страницу не тронут
+    if (narrowMode() && !reducedMotionMQ.matches) {
+      setTimeout(() => {
+        if (window.scrollY > vh * 0.10) return; // уже пролистали — зона решит сама
+        const to = dinoSlot('idle', window.innerHeight);
+        lastZone = 'idle';
+        lastSlot = 'idle|' + Math.round(to.x) + '|' + Math.round(to.y) + '|' + to.scale.toFixed(3);
+        place(to.x, to.y, to.scale, to.rot, true);
+      }, 700);
+    }
   } else {
     playEntrance();
   }
