@@ -101,7 +101,8 @@
   /* R44 — на узком экране полосы-резерва больше нет: контент идёт во всю ширину
      экрана, а Вася крупный и висит НАД ним. Пустые углы для его парковки даёт
      сама вёрстка: справа вверху (над заголовком, рядом с кикером) и слева внизу
-     (между кнопками контактов и подвалом). Координаты считает mobileSlot(). */
+     (между кнопками контактов и подвалом). Дальше он стоит в углах экрана —
+     координаты считает mobileSlot(zone, vh). */
   @media (max-width:819px){
     /* кикер занимал всю ширину и съедал верхний правый квадрат — сжимаем его в
        компактный бейдж, тогда угол освобождается под спрайт (R44) */
@@ -497,7 +498,7 @@
         <p class="hint">База знает 5 тем: оплата, доставка, возврат, размеры, трек-номер.
         Нажмите на пример — или спросите что-то совсем не по теме, чтобы увидеть честную эскалацию.</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Сколько стоит доставка?')">✅ Сколько доставка?</button>
+          <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Какая стоимость доставки?')">✅ Сколько доставка?</button>
           <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Можно вернуть товар?')">✅ Можно вернуть?</button>
           <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Какие есть размеры?')">✅ Размеры?</button>
           <button class="btn ghost" style="padding:6px 12px;font-size:12.5px;" onclick="askQuick('Сколько стоит золотой слиток?')">Спросить то, чего он не знает</button>
@@ -931,6 +932,10 @@ async function sendOrder() {
 
 const DINO_BASE = 'dino/';
 const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+// зеркалит CSS-медиазапрос: на системах с «классической» полосой прокрутки
+// innerWidth и медиазапрос расходятся на её ширину, и раскладка ломается
+const stageMQ = window.matchMedia('(min-width:820px)');
+function narrowMode() { return !stageMQ.matches; }                                      // R57–R59
 function isSimpleMode() { return reducedMotionMQ.matches || window.innerWidth < 820; } // R22.1, R26/A06
 
 function animateRAF(duration, onUpdate, onDone) {
@@ -1041,8 +1046,11 @@ const feast = (() => {
     return card;
   }
 
-  function flyCard(card, x0, y0, x1, y1, duration, onDone) {
-    const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 140; // дуга вверх — «по диагонали»
+  // lift — высота дуги. На узком экране пасть стоит под самой шапкой, и дуга в
+  // 140px увела бы карточку за верхний край (слой обрезает) — там она поджимается
+  function flyCard(card, x0, y0, x1, y1, duration, onDone, lift) {
+    const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - (lift == null ? 140 : lift); // дуга вверх — «по диагонали»
+    const base0 = { ...current }; // размер до глотка — от него считаем рост
     animateRAF(duration, p => {
       const e = p*p*(3 - 2*p); // smoothstep
       const x = (1-e)*(1-e)*x0 + 2*(1-e)*e*cx + e*e*x1;
@@ -1050,8 +1058,13 @@ const feast = (() => {
       const scale = 1 - 0.85*e;
       const rot = 220*e;
       card.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${scale}) rotate(${rot}deg)`;
-      card.style.zIndex = e > 0.55 ? '1' : '3'; // уходит под слой персонажа перед хрустом
+      card.style.zIndex = e > 0.9 ? '1' : '3'; // прячется под персонажа только на входе в пасть
       dino.openMouth(Math.min(1, e*2));
+      // R64 — Вася подрастает по мере подлёта карточки, заметно, а не на 200мс
+      if (e > 0.45) {
+        const g = (e - 0.45) / 0.55; // 0 → 1 на последней половине полёта
+        dino.moveTo(base0.x, base0.y, base0.scale * (1 + 0.22*g), base0.rot);
+      }
     }, onDone);
   }
 
@@ -1069,8 +1082,10 @@ const feast = (() => {
     }, () => lump.remove());
   }
 
-  function chompThenOvershoot(cb) {
-    const base = { ...current };
+  function chompThenOvershoot(cb, baseOverride) {
+    // baseOverride — размер до глотка: на полёте Вася подрос (R64), и без этого
+    // он остался бы раздутым навсегда
+    const base = baseOverride ? { ...baseOverride } : { ...current };
     animateRAF(200, p => { // хруст — сплющивание
       const s = p < 0.5 ? base.scale + 0.16*(p/0.5) : base.scale + 0.16*(1 - (p-0.5)/0.5);
       dino.moveTo(base.x, base.y, s, base.rot);
@@ -1092,11 +1107,25 @@ const feast = (() => {
         if (fed >= 5) dino.setPose('stuffed');
         resolve(true);
       };
-      if (isSimpleMode()) { finish(); return; } // без полёта — только рост пуза
+      // R22.1 — полёт гасит только reduce-motion. Узкий экран полёт получает:
+      // R59, «картинки просто ему в рот прилетают»
+      if (reducedMotionMQ.matches) { finish(); return; } // без полёта — только рост пуза
+      const narrow = narrowMode(), vh = window.innerHeight;
       const rect = widgetEl.getBoundingClientRect();
-      const x0 = rect.left + rect.width/2, y0 = rect.top + rect.height/2;
+      const x0 = rect.left + rect.width/2;
+      // на узком экране виджет съедается, когда уже наполовину уехал вверх, и его
+      // геометрический центр оказывается за кадром — стартуем из видимой части
+      let y0 = rect.top + rect.height/2;
+      if (narrow) {
+        const top = Math.max(rect.top, 8), bot = Math.min(rect.bottom, vh - 8);
+        y0 = bot > top ? (top + bot)/2 : Math.max(8, Math.min(vh - 8, y0));
+      }
       const wr = document.getElementById('dino-wrap').getBoundingClientRect();
-      const x1 = wr.left + wr.width*0.5, y1 = wr.top + wr.height*0.4;
+      // доля холста, где у зеркального (мордой вправо) спрайта пасть; на широком
+      // экране остаётся прежняя точка — сцена демо сдана и целится в неё
+      const fx = narrow ? 0.68 : 0.50, fy = narrow ? 0.33 : 0.40;
+      const x1 = wr.left + wr.width*fx, y1 = wr.top + wr.height*fy;
+      const lift = narrow ? Math.max(0, Math.min(140, Math.min(y0, y1) - 16)) : 140;
       const base = { ...current };
       dino.moveTo(base.x - 14, base.y, base.scale, base.rot); // замах
       setTimeout(() => {
@@ -1104,9 +1133,15 @@ const feast = (() => {
         const card = spawnCard(x0, y0);
         flyCard(card, x0, y0, x1, y1, 520, () => {
           card.remove();
-          dino.openMouth(0);
-          chompThenOvershoot(() => { spawnLump(); finish(); });
-        });
+          // R63 — пасть держится открытой ещё мгновение после того, как карточка
+          // вошла внутрь, и только потом захлопывается. Раньше закрывалась
+          // одновременно с исчезновением карточки, и выглядело, будто она
+          // проваливается сквозь закрытую морду
+          setTimeout(() => {
+            dino.openMouth(0);
+            chompThenOvershoot(() => { spawnLump(); finish(); }, base);
+          }, 140);
+        }, lift);
       }, 160);
     });
   }
@@ -1199,36 +1234,14 @@ let entranceDone = false;
 let lastZone = 'hero';
 let lastSlot = '';
 
-// шов между секцией демо и следующей: полоса документа без единой строчки текста
-// (нижний паддинг одной плашки + верхний паддинг следующей). Единственное место,
-// где Вася может пересечь текстовую колонку и не наехать на буквы.
-function mobileSeam() {
-  const demo = document.getElementById('demo'), h2 = document.querySelector('#manifest h2');
-  const top = demo.getBoundingClientRect().bottom + window.scrollY
-            - parseFloat(getComputedStyle(demo).paddingBottom);
-  const bottom = h2.getBoundingClientRect().top + window.scrollY;
-  return { mid: (top + bottom) / 2, h: Math.max(0, bottom - top) };
-}
-
-// R44 — финиш: полоса без единой буквы между последней кнопкой контактов и
-// строкой подвала. Возвращает, где её середина окажется на экране, когда
-// страница домотана до конца — эта точка и есть парковка в левом нижнем углу.
-function mobileFootY(vh) {
-  const btns = document.querySelectorAll('#contact .btn');
-  const last = btns[btns.length - 1], f = document.querySelector('footer');
-  if (!last || !f) return vh * 0.78;
-  const top = last.getBoundingClientRect().bottom + window.scrollY;
-  const bottom = f.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(f).paddingTop);
-  const maxScroll = document.documentElement.scrollHeight - vh;
-  return (top + bottom) / 2 - maxScroll;
-}
-
-// R42/R44 — на узком экране Вася едет по диагонали: правый верх → левый низ.
-// Полосы-резерва в вёрстке больше нет (контент во всю ширину), поэтому углы
-// считаются не от текстовой колонки, а от края экрана. Сторону он меняет на шве
-// между секциями, пробегая по нему налево. Ходьбы и полётов нет — только
-// transform (R26). Пересечение с текстом на проезде допустимо: правило
-// «не наезжать на буквы» действует в двух парковках — старт и финиш.
+// R57/R58 — на узком экране Вася не едет по диагонали через весь контент
+// (от этого он и «лежал поверх текста», R54), а стоит в углах экрана:
+//   hero     — справа вверху, в пустом квадрате рядом с кикером (R42/R44)
+//   idle     — левый низ, с первого же движения прокрутки и до «Чем я его кормлю»
+//   services — левый ВЕРХ, поза «указывает» на узком экране не нужна (R58)
+//   demo     — тот же левый верх: оттуда он и ест (R59)
+// Углы считаются от края экрана и от фактической высоты шапки, а не константами.
+// Ходьбы нет — только transform (R26).
 //
 // Спрайт занимает не весь холст 360×360, вокруг него прозрачные поля. Чтобы
 // «целиком виден» и «в углу» считались по самому Васе, а не по пустоте, доли
@@ -1243,10 +1256,10 @@ function textRects(sel) {
   return Array.from(r.getClientRects()).filter(x => x.width > 1 && x.height > 1);
 }
 
-function mobileSlot(vh) {
+function mobileSlot(zone, vh) {
   const vw = window.innerWidth, pad = 8;
-  // R44 — «в разы больше»: на 375px это 180px против прежних 94. Верхняя граница
-  // — свободный угол справа от кикера, на совсем узких экранах спрайт ужимается
+  // R44 — «в разы больше»: на первом экране размер ограничивает только свободный
+  // угол справа от кикера, на совсем узких экранах спрайт ужимается
   const kick = textRects('.hero .kicker');
   const kickR = kick.length ? Math.max(...kick.map(x => x.right)) : 0;
   const wMax = (vw - pad - kickR - 10) / (SPRITE.r - SPRITE.l);
@@ -1257,31 +1270,26 @@ function mobileSlot(vh) {
   const h1 = textRects('.hero h1');
   const h1Top = h1.length ? Math.min(...h1.map(x => x.top)) + window.scrollY : Infinity;
   const hMax = (h1Top - 6 - navH - pad) / (SPRITE.b - SPRITE.t);
-  const w = Math.max(120, Math.min(vw * 0.48, 190, wMax, hMax));
-  const sc = w / DINO_BOX;
-  const xR = vw - pad - (SPRITE.r - 0.5) * w;   // правый верх — пустой угол над h1
-  const xL = pad + (0.5 - SPRITE.l) * w;        // левый низ — угол под кнопками
-  const y0 = navH + pad + (0.5 - SPRITE.t) * w;
-  // финиш — центр спрайта в середине полосы «кнопки → подвал», но не за краем экрана
-  const y1 = Math.min(mobileFootY(vh) - ((SPRITE.t + SPRITE.b) / 2 - 0.5) * w,
-                      vh - pad - (SPRITE.b - 0.5) * w);
-  const ySeam = vh * 0.78, s = window.scrollY;
-  const seam = mobileSeam();
-  const c0 = Math.max(1, seam.mid - ySeam); // прокрутка, на которой Вася доехал до шва
-  const c1 = c0 + 220;                      // перебежка по шву
-  if (s <= c0) return { x: xR, y: y0 + (ySeam - y0) * (s / c0), scale: sc, rot: 0 };
-  if (s <= c1) { // держимся шва (он уезжает вверх вместе с контентом) и меняем сторону
-    const p = (s - c0) / (c1 - c0);
-    return { x: xR + (xL - xR) * p, y: seam.mid - s, scale: sc, rot: 0 };
+  const wHero = Math.max(120, Math.min(vw * 0.48, 190, wMax, hMax));
+  if (zone === 'hero') {
+    return { x: vw - pad - (SPRITE.r - 0.5) * wHero,   // правый верх — пустой угол над h1
+             y: navH + pad + (0.5 - SPRITE.t) * wHero,
+             scale: wHero / DINO_BOX, rot: 0 };
   }
-  const yc = seam.mid - c1;
-  return { x: xL, y: yc + (y1 - yc) * Math.min(1, (s - c1) / (vh * 0.5)), scale: sc, rot: 0 };
+  // R54 — дальше он висит НАД текстовой колонкой, которая идёт во всю ширину
+  // экрана, поэтому в углах он заметно меньше: холст ≤160 → спрайт ≈118–126px.
+  // Крупнее — закрывает пол-строки и мешает читать.
+  const w = Math.min(wHero, Math.max(120, Math.min(vw * 0.40, 160)));
+  return { x: pad + (0.5 - SPRITE.l) * w,
+           y: zone === 'idle' ? vh - pad - (SPRITE.b - 0.5) * w    // левый низ
+                              : navH + pad + (0.5 - SPRITE.t) * w, // левый верх
+           scale: w / DINO_BOX, rot: 0 };
 }
 
 // куда Вася встаёт в каждой зоне. x всегда центр свободной полосы — по
 // горизонтали он не пересекается с текстом ни при какой прокрутке
 function dinoSlot(zone, vh) {
-  if (window.innerWidth < 820) return mobileSlot(vh);
+  if (narrowMode()) return mobileSlot(zone, vh);
   const s = dinoStrip('left', '.slab > .wrap');
   // R46 — на широком экране полоса шире холста 360px, и прежний потолок 1.0
   // оставлял её наполовину пустой. Ширину по-прежнему решает полоса (dinoFit),
@@ -1332,9 +1340,15 @@ function initDino() {
 
   scrollstage.onProgress(({ vh, servicesRect, demoRect }) => {
     if (entranceDone) {
-      const narrow = window.innerWidth < 820; // считается заново: окно могли изменить
+      const narrow = narrowMode(); // считается заново: окно могли изменить
       let zone = 'hero';
-      if (!narrow) {
+      if (narrow) {
+        // R57 — с первым же движением прокрутки уходит в левый нижний угол и
+        // стоит там, пока не доехали до «Чем я его кормлю»; дальше — левый верх
+        if (window.scrollY > vh * 0.10) zone = 'idle';
+        if (servicesRect.top <= vh * 0.25) zone = 'services';
+        if (demoRect.top <= vh * 0.25) zone = 'demo';
+      } else {
         if (servicesRect.top <= vh * 0.5) zone = 'services';
         if (demoRect.top <= vh * 0.5) zone = 'demo';
       }
@@ -1343,8 +1357,11 @@ function initDino() {
       if (key !== lastSlot) {
         const zoneChanged = zone !== lastZone;
         lastSlot = key; lastZone = zone;
-        if (zoneChanged) dino.setPose(zone === 'services' ? 'pointing' : 'closed');
-        place(s.x, s.y, s.scale, s.rot, zoneChanged && !simple); // ресайз — мгновенно, смена зоны — с проездом
+        // R58 — «пусть будет без анимации указания»: поза pointing только на широком
+        if (zoneChanged) dino.setPose(zone === 'services' && !narrow ? 'pointing' : 'closed');
+        // ресайз — мгновенно, смена зоны — с проездом. Гасит переезд только
+        // reduce-motion: на узком экране переезд теперь есть (R53)
+        place(s.x, s.y, s.scale, s.rot, zoneChanged && !reducedMotionMQ.matches);
       }
     }
     // R40 — сцена демо: раскладка пяти виджетов и все пять глотков идут отсюда.
@@ -1392,7 +1409,6 @@ const deco = (() => {
 // Режим сцены включается ровно тем же условием, что и стили: медиазапрос, а не
 // innerWidth. Иначе на системах с «классической» полосой прокрутки CSS и JS
 // расходятся на её ширину и раскладка ломается на пограничных размерах окна.
-const stageMQ = window.matchMedia('(min-width:820px)');
 function stageMode() { return stageMQ.matches && !reducedMotionMQ.matches; }
 
 const demoStage = (() => {
@@ -1422,10 +1438,20 @@ const demoStage = (() => {
     });
   }
 
-  // упрощение: обычный поток, но пузо всё равно растёт — виджет считается
-  // съеденным, когда ушёл за верх экрана
+  // R59 — вне режима сцены (узкий экран, reduce-motion) виджеты идут обычным
+  // потоком: сцены нет, прокрутка не удлиняется (R56). Съеденным виджет
+  // считается, когда уехал вверх — тогда он и летит Васе в пасть.
+  // Строго по одному и по порядку: очередь ждёт, пока доиграет предыдущий глоток,
+  // иначе рывок прокрутки или переход по якорю запускает пять полётов разом и
+  // пузо прибавляет скачком (R55). Хвост очереди дожёвывается сам, без прокрутки.
+  const EAT_LINE = 0.55; // доля экрана: ниже неё нижняя кромка виджета — он съеден
+  let queued = 0, chewing = false;
   function updateSimple(vh) {
-    boxes.forEach(b => { if (b.getBoundingClientRect().bottom <= vh * 0.35) feast.feed(b); });
+    if (chewing || queued >= boxes.length) return;
+    const b = boxes[queued];
+    if (b.getBoundingClientRect().bottom > vh * EAT_LINE) return;
+    queued++; chewing = true;
+    feast.feed(b).then(() => { chewing = false; updateSimple(window.innerHeight); });
   }
 
   function update(vh) {
@@ -1522,7 +1548,9 @@ function watchResultPanel(resultId) {
   new MutationObserver(() => {
     // R40 — в режиме сцены глотком управляет прокрутка, а не отправка формы:
     // иначе виджет съедался бы прямо под руками, пока человек читает ответ.
-    if (stageMode()) return;
+    // R59 — на узком экране по той же причине: там глоток тоже вешается на
+    // прокрутку (updateSimple), и второй источник ломал бы порядок очереди.
+    if (stageMode() || narrowMode()) return;
     if (el.style.display === 'block' && !el.textContent.trim().startsWith('⚠️')) feast.feed(widget);
   }).observe(el, { attributes: true, attributeFilter: ['style'] });
 }
@@ -1531,7 +1559,7 @@ function watchChat() {
   const chatLogEl = document.getElementById('chatLog');
   const widget = chatLogEl.closest('.demo-box');
   new MutationObserver(muts => {
-    if (stageMode()) return; // R40 — см. watchResultPanel
+    if (stageMode() || narrowMode()) return; // R40/R59 — см. watchResultPanel
     muts.forEach(m => m.addedNodes.forEach(node => {
       if (node.nodeType === 1 && node.classList.contains('bot') && !node.classList.contains('pending')
         && !node.textContent.trim().startsWith('⚠️')) feast.feed(widget);
