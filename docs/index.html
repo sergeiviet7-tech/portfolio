@@ -1309,12 +1309,10 @@ function mobileSlot(zone, vh) {
   // они прижаты вправо (R43), и под Васю там оставлено место. Прижатие к самому
   // низу экрана роняло его ниже кнопок: снизу он налезал на следующую секцию,
   // а место рядом с кнопками простаивало
-  let yLow = vh - pad - (SPRITE.b - 0.5) * w;
-  const cta = document.querySelector('.hero .cta-row');
-  if (cta) {
-    const r = cta.getBoundingClientRect();
-    if (r.height) yLow = Math.min(yLow, r.top + r.height / 2);
-  }
+  // ВАЖНО: высота фиксированная, доля экрана. Привязка к getBoundingClientRect()
+  // кнопок ломала анимацию: их положение меняется на каждом пикселе прокрутки,
+  // из-за чего переезд перезапускался каждый кадр и выглядел телепортом
+  const yLow = Math.min(vh - pad - (SPRITE.b - 0.5) * w, vh * 0.72);
   return { x: pad + (0.5 - SPRITE.l) * w,
            y: zone === 'idle' ? yLow                               // левый низ
                               : navH + pad + (0.5 - SPRITE.t) * w, // левый верх
@@ -1482,19 +1480,26 @@ const demoStage = (() => {
   // Строго по одному и по порядку: очередь ждёт, пока доиграет предыдущий глоток,
   // иначе рывок прокрутки или переход по якорю запускает пять полётов разом и
   // пузо прибавляет скачком (R55). Хвост очереди дожёвывается сам, без прокрутки.
-  const EAT_LINE = 0.55; // доля экрана: ниже неё нижняя кромка виджета — он съеден
+  // Съеденной карточка считается, когда её СЕРЕДИНА прошла середину экрана —
+  // то есть она отработала свою половину и фокус пора отдавать следующей.
+  // По нижней кромке (как было) высокая карточка держалась почти до полного
+  // ухода за верх экрана, и исчезала уже незаметно
+  const EAT_LINE = 0.5;
+  const passed = (b, vh) => {
+    const r = b.getBoundingClientRect();
+    return (r.top + r.bottom) / 2 < vh * EAT_LINE;
+  };
   let queued = 0, chewing = false;
   function updateSimple(vh) {
     // прокрутили назад — съеденный виджет возвращается на место: пузо при этом
     // не откатывается (feast помнит, что он уже съеден), но читать и трогать
     // форму снова можно
     boxes.forEach(b => {
-      if (b.classList.contains('is-eaten')
-          && b.getBoundingClientRect().bottom > vh * EAT_LINE) b.classList.remove('is-eaten');
+      if (b.classList.contains('is-eaten') && !passed(b, vh)) b.classList.remove('is-eaten');
     });
     if (chewing || queued >= boxes.length) return;
     const b = boxes[queued];
-    if (b.getBoundingClientRect().bottom > vh * EAT_LINE) return;
+    if (!passed(b, vh)) return;
     queued++; chewing = true;
     feast.feed(b).then(eaten => {
       if (eaten) b.classList.add('is-eaten'); // карточка исчезает вслед за копией
